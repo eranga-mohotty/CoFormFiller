@@ -18,10 +18,23 @@ import {
 } from '../services/crypto.js';
 
 import { parseLegacyProfile } from './legacy-importer.js';
-import type { Profile, CompanyProfile } from '../types/domain.js';
+import type { Profile, CompanyProfile, ProfileLayoutMode, ProfileTemplateId } from '../types/domain.js';
 import type { ImportFormat, ImportMode, ImportOptions, ImportResult } from '../types/storage.js';
 
 export { exportConfiguration } from './exporter.js';
+
+const VALID_LAYOUT_MODES = new Set<ProfileLayoutMode>(['business', 'personal', 'blank']);
+
+function extractProfileMeta(raw: Record<string, unknown>): Pick<Profile, 'profileType' | 'templateId'> {
+  const meta: Pick<Profile, 'profileType' | 'templateId'> = {};
+  if (typeof raw.profileType === 'string' && VALID_LAYOUT_MODES.has(raw.profileType as ProfileLayoutMode)) {
+    meta.profileType = raw.profileType as ProfileLayoutMode;
+  }
+  if (typeof raw.templateId === 'string' && raw.templateId.trim()) {
+    meta.templateId = raw.templateId as ProfileTemplateId;
+  }
+  return meta;
+}
 
 interface ExtractedImportData {
   profiles: Profile[];
@@ -90,6 +103,7 @@ function extractNativeProfiles(obj: Record<string, unknown>): ExtractedImportDat
     .map((p) => ({
       id: typeof p.id === 'string' && p.id ? p.id : 'prof_' + Math.random().toString(36).substring(2, 8),
       name: typeof p.name === 'string' && p.name ? p.name : 'Imported Profile',
+      ...extractProfileMeta(p),
       createdAt: typeof p.createdAt === 'number' ? p.createdAt : Date.now(),
       updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : Date.now(),
       data: (typeof p.data === 'object' && p.data !== null ? p.data : p) as CompanyProfile
@@ -115,6 +129,7 @@ function parseProfilesFromData(data: unknown, format: ImportFormat): ExtractedIm
     const profiles: Profile[] = rawList.filter((item): item is Record<string, unknown> => item && typeof item === 'object').map((item) => ({
       id: typeof item.id === 'string' && item.id ? item.id : ('prof_' + Math.random().toString(36).substring(2, 8)),
       name: typeof item.name === 'string' && item.name ? item.name : 'Imported Profile',
+      ...extractProfileMeta(item),
       createdAt: Date.now(),
       updatedAt: Date.now(),
       data: (item.data || item) as CompanyProfile

@@ -25,6 +25,7 @@ import { callCustomEndpointApi, callOpenAiCompatibleApi } from '../src/engine/ai
 import { isLocalAiEndpoint, sanitizeProfileForAiPrompt } from '../src/engine/ai/pii-filter.js';
 import { buildPromptPayload } from '../src/engine/ai-agent.js';
 import { routeMessage } from '../src/background/service-worker.js';
+import { exportConfiguration, importConfiguration } from '../src/utils/importer.js';
 
 function createMockFieldEl(opts = {}) {
   const tagName = (opts.tagName || 'INPUT').toUpperCase();
@@ -394,6 +395,29 @@ try {
 } finally {
   globalThis.fetch = origFetch;
 }
+
+// 8.7 Export/Import round-trip preserves profileType and templateId
+const exportedPolice = await createProfile('Export Police', { firstName: 'Jane' }, { templateId: 'personal-au-police-check' });
+await saveProfiles([exportedPolice]);
+const exportedPayload = await exportConfiguration();
+const rtNative = await importConfiguration(exportedPayload, 'replace');
+assert.strictEqual(rtNative.success, true);
+const rtNativeProf = (await getProfiles())[0];
+assert.strictEqual(rtNativeProf.profileType, 'personal');
+assert.strictEqual(rtNativeProf.templateId, 'personal-au-police-check');
+assert.strictEqual(resolveProfileLayoutMode(rtNativeProf), 'personal');
+
+const rtArray = await importConfiguration([
+  { id: 'arr_blank', name: 'Array Blank', profileType: 'blank', templateId: 'blank', data: {} },
+  { id: 'arr_personal', name: 'Array Personal', profileType: 'personal', templateId: 'personal-general', data: { firstName: 'Sam' } }
+], 'replace');
+assert.strictEqual(rtArray.success, true);
+const arrProfs = await getProfiles();
+assert.strictEqual(arrProfs[0].profileType, 'blank');
+assert.strictEqual(arrProfs[0].templateId, 'blank');
+assert.strictEqual(arrProfs[1].profileType, 'personal');
+assert.strictEqual(arrProfs[1].templateId, 'personal-general');
+
 console.log('✓ All CodeRabbit regression checks passed');
 
 console.log('\n✅ ALL CAPTURE, TEMPLATE & PII PRIVACY TESTS PASSED!\n');
