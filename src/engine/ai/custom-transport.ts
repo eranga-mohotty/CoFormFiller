@@ -8,6 +8,7 @@ import {
   extractOpenAiOrOllamaText,
   extractInteractionText
 } from './response-parser.js';
+import { isLoopbackUrl } from './pii-filter.js';
 import type {
   AiPromptPayload,
   AiRequestOptions,
@@ -93,12 +94,18 @@ export async function callCustomEndpointApi(
     throw new Error('Custom Endpoint URL is required. Please enter an endpoint in Extension Settings.');
   }
 
+  const isLocal = isLoopbackUrl(url);
   const response = await fetch(url, {
     method: 'POST',
     headers: parseCustomHeaders(headersInput),
     body: formatCustomBody(template, payload, model, temperature),
+    redirect: isLocal ? 'manual' : 'follow',
     signal: signal ?? undefined
   });
+
+  if (isLocal && (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400))) {
+    throw new Error(`Blocked redirect from local AI endpoint (${url}) to protect local PII.`);
+  }
 
   if (!response.ok) {
     const errText = await response.text();

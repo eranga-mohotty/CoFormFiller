@@ -33,6 +33,7 @@ export {
   getActiveProfile,
   createProfile,
   updateProfile,
+  mutateProfileAtomically,
   deleteProfile,
   duplicateProfile,
   saveLearnedFieldToActiveProfile
@@ -45,5 +46,16 @@ export {
 } from './storage/storage-logs.js';
 
 export {
+  PROFILE_TEMPLATES,
   generateEmptyProfileTemplate
 } from './storage/storage-template.js';
+
+export {
+  resolveProfileLayoutMode,
+  isProfileFieldPii
+} from './storage/pii-policy.js';
+
+export {
+  computeCapturePreview,
+  applyCapturedItemsToProfile
+} from './storage/storage-capture.js';

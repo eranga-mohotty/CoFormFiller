@@ -4,6 +4,7 @@
  */
 
 import { extractOpenAiOrOllamaText } from './response-parser.js';
+import { isLoopbackUrl } from './pii-filter.js';
 import type {
   AiPromptPayload,
   AiRequestOptions,
@@ -125,16 +126,22 @@ export async function callOpenAiCompatibleApi(
     headers['Authorization'] = `Bearer ${apiKey}`;
   }
 
+  const isLocal = isLoopbackUrl(url);
   let response: Response;
   try {
     response = await fetch(url, {
       method: 'POST',
       headers,
       body: JSON.stringify(buildOpenAiRequestBody(model, payload, temperature)),
+      redirect: isLocal ? 'manual' : 'follow',
       signal: signal ?? undefined
     });
   } catch (netErr) {
     handleNetworkError(url, netErr);
+  }
+
+  if (isLocal && (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400))) {
+    throw new Error(`Blocked redirect from local AI endpoint (${url}) to protect local PII.`);
   }
 
   if (!response.ok) {

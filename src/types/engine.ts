@@ -147,6 +147,8 @@ export interface AiPromptPayload {
   readonly userPrompt: string;
   readonly simplifiedFields?: readonly FieldMetadata[];
   readonly fields?: readonly (FieldMetadata | ScannedFormField)[];
+  readonly withheldPiiCount?: number;
+  readonly isLocalEndpoint?: boolean;
 }
 
 export interface AiRequestOptions {
@@ -170,6 +172,7 @@ export interface AiRequestOptions {
   readonly timeoutSeconds?: number;
   readonly timeoutMs?: number;
   readonly customPromptInstructions?: string;
+  readonly allowPiiToCloudAi?: boolean;
   readonly signal?: AbortSignal;
 }
 

@@ -58,7 +58,10 @@ The extension supports multiple profiles, learned fields, business/contact infor
 - Tier 1 and Tier 2 must remain distinct: use deterministic matching where it is sufficient and reserve AI reasoning for fields that remain unresolved.
 - AI output is untrusted input. Validate the returned structure, allowed field identifiers, duplicate instructions, and applicable value constraints before any DOM mutation.
 - Only fill elements discovered by the current scan and represented in the current scan map; never let a model choose arbitrary selectors, page scripts, or DOM targets.
-- Sensitive fields and fields excluded by the scanner's security rules must not become eligible through AI output, learning mode, import data, or a fallback path.
+- Sensitive fields and fields excluded by the scanner's security rules must not become eligible through AI output, learning mode, capture, import data, or a fallback path.
+- Identity/document ID fields (e.g., Driver's Licence, Passport, Medicare, TFN/SSN) must remain blocked from web-form capture unless Vault encryption is enabled or `allowDocumentIdsWithoutVault` is explicitly enabled in Advanced Preferences; strictly sensitive credential/payment/OTP fields remain unconditionally blocked using word-boundary rules in `scanner-rules.ts`.
+- Preserve PII egress boundaries: `allowPiiToCloudAi` defaults to `false`, withholding PII-marked fields (`pii-policy.ts` / `pii-filter.ts`) from cloud/external AI prompts while allowing local Tier 1 matching and loopback endpoints (`localhost`, `127.0.0.1`, `::1`).
+- Profile templates (`storage-template.ts`) must initialize with empty values only (zero hardcoded personal data), and empty template entries must be stripped before AI prompt construction.
 - Preserve the user's configured `fillOnlyEmptyFields` behaviour, blacklist behaviour, and tier enablement settings.
 - Preserve the explicit distinction between normal settings storage and encrypted vault data. Do not weaken vault locking, credential isolation, or encryption to make a feature easier to implement.
 
@@ -100,20 +103,21 @@ Use this as a navigation aid, not as an exhaustive or immutable file inventory:
 
 ```text
 src/
-├── types/                 # domain.ts, storage.ts, engine.ts, messages.ts, index.ts
+├── types/                 # domain.ts, storage.ts, capture.ts, engine.ts, messages.ts, index.ts
 ├── engine/
 │   ├── scanner.ts         # field discovery
-│   ├── scanner-rules.ts   # field interpretation and exclusions
-│   ├── pattern-matcher.ts # Tier 1
+│   ├── scanner-rules.ts   # field interpretation, exclusions & sensitivity classification
+│   ├── field-capture.ts   # manual form capture extraction
+│   ├── pattern-matcher.ts # Tier 1 (contact, address, personal & custom fields)
 │   ├── ai-agent.ts        # Tier 2 coordinator and validation
-│   └── ai/                # prompt builder, response parser, provider transports
+│   └── ai/                # PII filter, prompt builder, response parser, provider transports
 ├── services/
 │   ├── crypto.ts          # Web Crypto and encrypted payload operations
-│   └── storage/           # storage backend, settings, logs, profiles, templates, vault
-├── background/            # service worker, message handlers, vault handlers
-├── content/               # content orchestrator, inserter, UI, learning mode
-├── popup/                 # popup controller, IPC client, UI
-├── options/               # options entry point and focused controllers/forms
+│   └── storage/           # storage backend, settings, logs, profiles, templates, PII policy, capture, vault
+├── background/            # service worker, message handlers, capture handlers, vault handlers
+├── content/               # content orchestrator, capture helper, inserter, UI, learning mode
+├── popup/                 # popup controller, capture/review UI, IPC client, UI
+├── options/               # options entry point and focused controllers/forms/templates/personal UI
 ├── utils/                 # import/export and legacy-format handling
 └── icons/
 ```
@@ -244,7 +248,7 @@ These are real build-quality constraints, not optional style suggestions. Split 
 
 ### Test strategy
 
-Tests are JavaScript files under `test/` and use the repository's TypeScript registration/resolution setup to exercise source modules. The core test command currently runs fixed suites for importer, pipeline, edge cases, learning, multi-provider behaviour, and encryption. `npm run test:challenger` runs challenger and empirical stress suites matched by its script glob.
+Tests are JavaScript files under `test/` and use the repository's TypeScript registration/resolution setup to exercise source modules. The core test command currently runs fixed suites for importer, pipeline, edge cases, learning, multi-provider behaviour, encryption, and capture/templates/PII filtering. `npm run test:challenger` runs challenger and empirical stress suites matched by its script glob.
 
 - Add or update tests with every behaviour change. Prefer tests that express user-visible behaviour and observable contracts over tests coupled to private implementation details.
 - Cover normal cases, boundary cases, invalid/untrusted inputs, failure paths, and regressions appropriate to the change.

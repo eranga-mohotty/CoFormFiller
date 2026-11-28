@@ -9,23 +9,32 @@ import {
   setActiveProfileId,
   createProfile,
   updateProfile,
-  deleteProfile,
-  duplicateProfile,
-  generateEmptyProfileTemplate
+  generateEmptyProfileTemplate,
+  resolveProfileLayoutMode
 } from '../../services/storage.js';
-import type { Profile, FaqItem, CustomField } from '../../types/domain.js';
+import type { Profile, FaqItem, CustomField, PreviousAddress, IdentityDocument } from '../../types/domain.js';
 import { renderServices, renderFaqs, renderCustomFields } from './profiles-collections.js';
 import { populateProfileInputs, collectProfileFormData } from './profiles-form.js';
 import { syncJsonTextarea, setupJsonViewHandlers } from './profiles-json.js';
+import {
+  applyProfileLayoutMode,
+  renderIdentityDocuments,
+  renderPreviousAddresses
+} from './profiles-personal.js';
+import { setupProfileMutations } from './profiles-template-modal.js';
 
 let currentProfile: Profile | null = null;
 let currentServices: string[] = [];
 let currentFaqs: FaqItem[] = [];
 let currentCustomFields: CustomField[] = [];
+let currentPreviousAddresses: PreviousAddress[] = [];
+let currentIdentityDocuments: IdentityDocument[] = [];
 
 function syncFormToJson(): void {
   if (!currentProfile) return;
-  const data = collectProfileFormData(currentServices, currentFaqs, currentCustomFields);
+  const data = collectProfileFormData(
+    currentServices, currentFaqs, currentCustomFields, currentPreviousAddresses, currentIdentityDocuments, currentProfile
+  );
   syncJsonTextarea(currentProfile, data);
 }
 
@@ -33,8 +42,9 @@ function populateProfile(profile: Profile | null): void {
   if (!profile) return;
   currentProfile = profile;
   const d = profile.data || {};
-
+  applyProfileLayoutMode(profile);
   populateProfileInputs(profile);
+
   currentServices = Array.isArray(d.services) ? [...d.services] : [];
   const sList = $('serviceTagsList');
   if (sList) renderServices(sList, currentServices, syncFormToJson);
@@ -43,9 +53,18 @@ function populateProfile(profile: Profile | null): void {
   const fList = $('faqList');
   if (fList) renderFaqs(fList, currentFaqs, syncFormToJson);
 
-  currentCustomFields = Array.isArray(d.customFields) ? JSON.parse(JSON.stringify(d.customFields)) : [];
+  const isPersonal = resolveProfileLayoutMode(profile) === 'personal';
+  currentCustomFields = Array.isArray(d.customFields) ? JSON.parse(JSON.stringify(d.customFields)) as CustomField[] : [];
   const cfList = $('customFieldsList');
-  if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson);
+  if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson, isPersonal);
+
+  currentPreviousAddresses = Array.isArray(d.previousAddresses) ? JSON.parse(JSON.stringify(d.previousAddresses)) : [];
+  const prevList = $('previousAddressesList');
+  if (prevList) renderPreviousAddresses(prevList, currentPreviousAddresses, syncFormToJson);
+
+  currentIdentityDocuments = Array.isArray(d.identityDocuments) ? JSON.parse(JSON.stringify(d.identityDocuments)) : [];
+  const docList = $('identityDocumentsList');
+  if (docList) renderIdentityDocuments(docList, currentIdentityDocuments, syncFormToJson);
 
   syncFormToJson();
 }
@@ -76,37 +95,6 @@ export async function loadProfilesDropdown(): Promise<void> {
   populateProfile(target);
 }
 
-function setupProfileMutations(): void {
-  $('btnNewProfile')?.addEventListener('click', async () => {
-    const tpl = generateEmptyProfileTemplate('New Business Profile');
-    const created = await createProfile(tpl.name, tpl.data);
-    await loadProfilesDropdown();
-    populateProfile(created);
-    showToast(`Created "${created.name}"`);
-  });
-
-  $('btnDuplicateProfile')?.addEventListener('click', async () => {
-    if (!currentProfile) return;
-    const dup = await duplicateProfile(currentProfile.id);
-    if (dup) {
-      await loadProfilesDropdown();
-      populateProfile(dup);
-      showToast(`Duplicated to "${dup.name}"`);
-    }
-  });
-
-  $('btnDeleteProfile')?.addEventListener('click', async () => {
-    if (!currentProfile) return;
-    const profiles = await getProfiles();
-    if (profiles.length <= 1) return showToast('Cannot delete the only profile.', true);
-    if (confirm(`Are you sure you want to delete "${currentProfile.name}"?`)) {
-      await deleteProfile(currentProfile.id);
-      await loadProfilesDropdown();
-      showToast('Profile deleted');
-    }
-  });
-}
-
 function setupProfileCrudHandlers(): void {
   $('activeProfileDropdown')?.addEventListener('change', async () => {
     const dropdown = $<HTMLSelectElement>('activeProfileDropdown');
@@ -119,7 +107,9 @@ function setupProfileCrudHandlers(): void {
 
   $('btnSaveProfile')?.addEventListener('click', async () => {
     if (!currentProfile) return;
-    const data = collectProfileFormData(currentServices, currentFaqs, currentCustomFields);
+    const data = collectProfileFormData(
+      currentServices, currentFaqs, currentCustomFields, currentPreviousAddresses, currentIdentityDocuments, currentProfile
+    );
     const nameInput = $<HTMLInputElement>('profProfileName');
     const updated = await updateProfile(currentProfile.id, {
       name: nameInput?.value.trim() || currentProfile.name,
@@ -132,7 +122,15 @@ function setupProfileCrudHandlers(): void {
     }
   });
 
-  setupProfileMutations();
+  setupProfileMutations({
+    getCurrentProfile: () => currentProfile,
+    onSelectProfile: (p) => populateProfile(p),
+    reloadDropdown: loadProfilesDropdown
+  });
+}
+
+function bindClickIds(ids: readonly string[], handler: () => void): void {
+  for (const id of ids) $(id)?.addEventListener('click', handler);
 }
 
 function setupCollectionAddButtons(): void {
@@ -150,17 +148,26 @@ function setupCollectionAddButtons(): void {
   $('serviceTagInput')?.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Enter') { e.preventDefault(); addTag(); }
   });
-
-  $('btnAddFaq')?.addEventListener('click', () => {
+  bindClickIds(['btnAddFaq', 'btnAddFaqBottom'], () => {
     currentFaqs.push({ q: '', a: '' });
     const fList = $('faqList');
     if (fList) renderFaqs(fList, currentFaqs, syncFormToJson);
   });
-
-  $('btnAddCustomField')?.addEventListener('click', () => {
-    currentCustomFields.push({ key: '', value: '' });
+  bindClickIds(['btnAddCustomField', 'btnAddCustomFieldBottom'], () => {
+    const isPersonal = resolveProfileLayoutMode(currentProfile) === 'personal';
+    currentCustomFields.push({ key: '', value: '', isPii: isPersonal });
     const cfList = $('customFieldsList');
-    if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson);
+    if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson, isPersonal);
+  });
+  bindClickIds(['btnAddPrevAddress', 'btnAddPrevAddressBottom'], () => {
+    currentPreviousAddresses.push({ street: '', city: '', state: '', postalCode: '', country: '' });
+    const prevList = $('previousAddressesList');
+    if (prevList) renderPreviousAddresses(prevList, currentPreviousAddresses, syncFormToJson);
+  });
+  bindClickIds(['btnAddIdentityDoc', 'btnAddIdentityDocBottom'], () => {
+    currentIdentityDocuments.push({ docType: '', docNumber: '', issuingAuthority: '', expiryDate: '', referenceNumber: '', isPii: true });
+    const docList = $('identityDocumentsList');
+    if (docList) renderIdentityDocuments(docList, currentIdentityDocuments, syncFormToJson);
   });
 }
 
@@ -175,12 +182,10 @@ export function initProfilesController(): void {
     syncFormToJson
   });
   setupProfileCrudHandlers();
-
   $('profDescShort')?.addEventListener('input', () => {
     const text = $<HTMLTextAreaElement>('profDescShort')?.value || '';
     const charCount = $('shortCharCount');
     if (charCount) charCount.textContent = `${text.length} chars`;
   });
-
   setupCollectionAddButtons();
 }

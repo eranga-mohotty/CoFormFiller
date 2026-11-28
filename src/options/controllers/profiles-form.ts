@@ -3,7 +3,18 @@
  */
 
 import { $ } from './common.js';
-import type { Profile, CompanyProfile, BusinessHours, DailyHours, FaqItem, CustomField } from '../../types/domain.js';
+import { resolveProfileLayoutMode } from '../../services/storage.js';
+import { collectPersonalAndPiiData, populatePersonalAndPiiInputs } from './profiles-personal.js';
+import type {
+  Profile,
+  CompanyProfile,
+  BusinessHours,
+  DailyHours,
+  FaqItem,
+  CustomField,
+  PreviousAddress,
+  IdentityDocument
+} from '../../types/domain.js';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const FULL_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
@@ -61,6 +72,7 @@ export function populateProfileInputs(profile: Profile | null): void {
   const shortCount = $('shortCharCount');
   if (shortCount) shortCount.textContent = `${desc.short?.length || 0} chars`;
   setVal('profDescFull', desc.full || (typeof d.description === 'string' ? d.description : ''));
+  populatePersonalAndPiiInputs(profile);
 }
 
 function collectOpeningHours(): BusinessHours {
@@ -92,14 +104,36 @@ function collectOpeningHours(): BusinessHours {
   return openingHours;
 }
 
+function hasEnteredText(values: Array<string | undefined>): boolean {
+  return values.some((v) => typeof v === 'string' && v.trim() !== '');
+}
+
+function collectAddressFields(getVal: (id: string) => string): CompanyProfile['address'] {
+  return {
+    street: getVal('profStreet'),
+    city: getVal('profCity'),
+    state: getVal('profState'),
+    postalCode: getVal('profPostalCode'),
+    country: getVal('profCountry')
+  };
+}
+
 export function collectProfileFormData(
   currentServices: string[],
   currentFaqs: FaqItem[],
-  currentCustomFields: CustomField[]
+  currentCustomFields: CustomField[],
+  previousAddresses: PreviousAddress[] = [],
+  identityDocuments: IdentityDocument[] = [],
+  existingProfile?: Profile | null
 ): CompanyProfile {
   const getVal = (id: string) => ($<HTMLInputElement | HTMLTextAreaElement>(id)?.value || '').trim();
+  const isBusiness = !existingProfile || resolveProfileLayoutMode(existingProfile) === 'business';
+  const openingHours = isBusiness
+    ? collectOpeningHours()
+    : (existingProfile?.data?.openingHours ?? ({} as BusinessHours));
 
   return {
+    ...collectPersonalAndPiiData(),
     businessName: getVal('profBusinessName'),
     tradingName: getVal('profTradingName'),
     website: getVal('profWebsite'),
@@ -109,19 +143,12 @@ export function collectProfileFormData(
     email: getVal('profEmail'),
     phone: getVal('profPhone'),
     mobile: getVal('profMobile'),
-    address: {
-      street: getVal('profStreet'),
-      city: getVal('profCity'),
-      state: getVal('profState'),
-      postalCode: getVal('profPostalCode'),
-      country: getVal('profCountry')
-    },
+    address: collectAddressFields(getVal),
+    previousAddresses: previousAddresses.filter((a) => hasEnteredText([a.street, a.city, a.state, a.postalCode, a.country, a.fromDate, a.toDate])),
+    identityDocuments: identityDocuments.filter((d) => hasEnteredText([d.docType, d.docNumber, d.issuingAuthority, d.expiryDate, d.referenceNumber])),
     services: currentServices,
-    openingHours: collectOpeningHours(),
-    descriptions: {
-      short: getVal('profDescShort'),
-      full: getVal('profDescFull')
-    },
+    openingHours,
+    descriptions: { short: getVal('profDescShort'), full: getVal('profDescFull') },
     faqs: currentFaqs.filter((f) => f.q.trim() || f.a.trim()),
     customFields: currentCustomFields.filter((c) => c.key.trim() || c.value.trim())
   };

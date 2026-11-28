@@ -20,6 +20,7 @@ export async function loadPreferencesSettings(): Promise<void> {
   setCheck('prefSmartLearningEnabled', s.smartLearningEnabled !== false);
   setCheck('prefDebugLogging', Boolean(s.debugLogging));
   setCheck('prefShowFloatingButton', s.showFloatingButton !== false);
+  setCheck('prefAllowDocIdsWithoutVault', Boolean(s.allowDocumentIdsWithoutVault));
 
   const blacklistEl = $<HTMLTextAreaElement>('prefDomainBlacklist');
   if (blacklistEl) blacklistEl.value = s.domainBlacklist || '';
@@ -39,6 +40,7 @@ export function initPreferencesController(): void {
       fillOnlyEmptyFields: $<HTMLInputElement>('prefFillOnlyEmpty')?.checked ?? true,
       smartLearningEnabled: $<HTMLInputElement>('prefSmartLearningEnabled')?.checked ?? true,
       debugLogging: $<HTMLInputElement>('prefDebugLogging')?.checked ?? false,
+      allowDocumentIdsWithoutVault: $<HTMLInputElement>('prefAllowDocIdsWithoutVault')?.checked ?? false,
       domainBlacklist: $<HTMLTextAreaElement>('prefDomainBlacklist')?.value.trim() || '',
       showFloatingButton: $<HTMLInputElement>('prefShowFloatingButton')?.checked ?? true,
       floatingButtonPosition: ($<HTMLSelectElement>('prefFloatingPos')?.value as FloatingButtonPosition) || 'bottom-right',

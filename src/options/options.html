@@ -82,6 +82,7 @@
             <label for="activeProfileDropdown" class="label-inline">Active Profile:</label>
             <select id="activeProfileDropdown" class="select-inline"></select>
             <span id="activeBadge" class="badge active-badge">ACTIVE</span>
+            <span id="profileLayoutBadge" class="badge layout-badge">BUSINESS</span>
           </div>
 
           <div class="mode-toggle-group advanced-only">
@@ -91,7 +92,7 @@
         </div>
 
         <!-- Visual Editor Mode -->
-        <div id="visualEditorView" class="editor-view">
+        <div id="visualEditorView" class="editor-view" data-layout="business">
           <!-- Profile Name & General -->
           <div class="form-card">
             <h3 class="card-title">Profile Identity</h3>
@@ -100,81 +101,200 @@
                 <label for="profProfileName">Profile Name (Internal Reference)</label>
                 <input type="text" id="profProfileName" class="text-input" placeholder="e.g. Primary Business Profile">
               </div>
-              <div class="field-group">
+              <div class="field-group layout-business-only">
                 <label for="profBusinessName">Business / Company Name</label>
                 <input type="text" id="profBusinessName" class="text-input" placeholder="e.g. Acme Corporation">
               </div>
-              <div class="field-group">
+              <div class="field-group layout-business-only">
                 <label for="profTradingName">Trading Name / Sub-Title</label>
                 <input type="text" id="profTradingName" class="text-input" placeholder="e.g. Acme Services">
               </div>
-              <div class="field-group">
-                <label for="profWebsite">Website / Portfolio URL</label>
+              <div class="field-group layout-nonblank-only">
+                <label for="profWebsite">Website / LinkedIn / Portfolio URL</label>
                 <input type="url" id="profWebsite" class="text-input" placeholder="https://example.com">
               </div>
             </div>
           </div>
 
+          <!-- Personal Identity (Personal Layout Only) -->
+          <div class="form-card layout-personal-only">
+            <h3 class="card-title">Personal Identity</h3>
+            <div class="grid-3">
+              <div class="field-group">
+                <label for="profTitle">Title / Salutation</label>
+                <input type="text" id="profTitle" class="text-input" placeholder="e.g. Mr, Ms, Dr, Mx">
+              </div>
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="profMiddleName">Middle Name(s)</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_middleName"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profMiddleName" class="text-input" placeholder="Optional middle name(s)">
+              </div>
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="profDateOfBirth">Date of Birth</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_dateOfBirth"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profDateOfBirth" class="text-input" placeholder="DD/MM/YYYY">
+              </div>
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="profGender">Gender</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_gender"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profGender" class="text-input" placeholder="e.g. Male, Female, Non-binary">
+              </div>
+            </div>
+          </div>
+
           <!-- Contact Person -->
-          <div class="form-card">
-            <h3 class="card-title">Key Contact Person</h3>
+          <div class="form-card layout-nonblank-only">
+            <h3 class="card-title">Contact Details</h3>
             <div class="grid-3">
               <div class="field-group">
                 <label for="profContactName">Full Name</label>
                 <input type="text" id="profContactName" class="text-input" placeholder="Jane Doe">
               </div>
               <div class="field-group">
-                <label for="profFirstName">First Name</label>
+                <label for="profFirstName">First / Given Name</label>
                 <input type="text" id="profFirstName" class="text-input" placeholder="Jane">
               </div>
               <div class="field-group">
-                <label for="profLastName">Last Name</label>
+                <label for="profLastName">Last / Family Name</label>
                 <input type="text" id="profLastName" class="text-input" placeholder="Doe">
               </div>
               <div class="field-group">
-                <label for="profEmail">Email Address</label>
+                <div class="label-row">
+                  <label for="profEmail">Email Address</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_email"> 🔒 PII</label>
+                </div>
                 <input type="email" id="profEmail" class="text-input" placeholder="contact@example.com">
               </div>
               <div class="field-group">
-                <label for="profPhone">Primary Phone</label>
-                <input type="tel" id="profPhone" class="text-input" placeholder="+1 555-0199">
+                <div class="label-row">
+                  <label for="profPhone">Primary Phone</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_phone"> 🔒 PII</label>
+                </div>
+                <input type="tel" id="profPhone" class="text-input" placeholder="+61 2 5550 1234">
               </div>
               <div class="field-group">
-                <label for="profMobile">Mobile / Alt Phone</label>
-                <input type="tel" id="profMobile" class="text-input" placeholder="+1 555-0198">
+                <div class="label-row">
+                  <label for="profMobile">Mobile / Alt Phone</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_mobile"> 🔒 PII</label>
+                </div>
+                <input type="tel" id="profMobile" class="text-input" placeholder="0412 345 678">
+              </div>
+            </div>
+          </div>
+
+          <!-- Birth Details (Personal Layout Only) -->
+          <div class="form-card layout-personal-only">
+            <h3 class="card-title">Place of Birth Details</h3>
+            <div class="grid-3">
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="profBirthCountry">Country of Birth</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_birthCountry"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profBirthCountry" class="text-input" placeholder="e.g. Australia">
+              </div>
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="profBirthState">State / Region of Birth</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_birthState"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profBirthState" class="text-input" placeholder="e.g. New South Wales">
+              </div>
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="profBirthCity">Suburb / Town / City of Birth</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_birthCity"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profBirthCity" class="text-input" placeholder="e.g. Sydney">
               </div>
             </div>
           </div>
 
           <!-- Location & Address -->
-          <div class="form-card">
-            <h3 class="card-title">Physical Location & Service Areas</h3>
+          <div class="form-card layout-nonblank-only">
+            <h3 class="card-title">Current Address</h3>
             <div class="grid-3">
               <div class="field-group span-2">
-                <label for="profStreet">Street Address</label>
+                <div class="label-row">
+                  <label for="profStreet">Street Address</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_street"> 🔒 PII</label>
+                </div>
                 <input type="text" id="profStreet" class="text-input" placeholder="123 Main Street">
               </div>
               <div class="field-group">
-                <label for="profCity">City / Suburb</label>
-                <input type="text" id="profCity" class="text-input" placeholder="Springfield">
+                <div class="label-row">
+                  <label for="profCity">City / Suburb</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_city"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profCity" class="text-input" placeholder="Melbourne">
               </div>
               <div class="field-group">
-                <label for="profState">State / Territory</label>
-                <input type="text" id="profState" class="text-input" placeholder="State / Province">
+                <div class="label-row">
+                  <label for="profState">State / Territory</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_state"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profState" class="text-input" placeholder="State / Territory">
               </div>
               <div class="field-group">
-                <label for="profPostalCode">Postal Code</label>
-                <input type="text" id="profPostalCode" class="text-input" placeholder="12345">
+                <div class="label-row">
+                  <label for="profPostalCode">Postal Code</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_postalCode"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profPostalCode" class="text-input" placeholder="3000">
               </div>
               <div class="field-group">
-                <label for="profCountry">Country</label>
+                <div class="label-row">
+                  <label for="profCountry">Country</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_country"> 🔒 PII</label>
+                </div>
                 <input type="text" id="profCountry" class="text-input" placeholder="Country">
+              </div>
+              <div class="field-group layout-personal-only">
+                <div class="label-row">
+                  <label for="profResidedSince">Resided Since</label>
+                  <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_residedSince"> 🔒 PII</label>
+                </div>
+                <input type="text" id="profResidedSince" class="text-input" placeholder="MM/YYYY">
               </div>
             </div>
           </div>
 
+          <!-- Previous Addresses (Personal Layout Repeatable) -->
+          <div class="form-card layout-personal-only">
+            <div class="card-header-row">
+              <div class="card-title-with-pii">
+                <h3 class="card-title" style="margin-bottom: 0;">Previous Residential Addresses (5-Year History)</h3>
+                <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_previousAddresses"> 🔒 PII</label>
+              </div>
+              <button type="button" id="btnAddPrevAddress" class="btn secondary-btn">+ Add Previous Address</button>
+            </div>
+            <p class="field-desc">Optional address history for police checks, rentals, or background forms.</p>
+            <div id="previousAddressesList" class="faq-container"></div>
+            <button type="button" id="btnAddPrevAddressBottom" class="section-add-bottom-btn">+ Add Previous Address</button>
+          </div>
+
+          <!-- Identity Documents (Personal Layout Repeatable) -->
+          <div class="form-card layout-personal-only">
+            <div class="card-header-row">
+              <div class="card-title-with-pii">
+                <h3 class="card-title" style="margin-bottom: 0;">Identity Documents (100-Point ID)</h3>
+                <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_identityDocuments"> 🔒 PII</label>
+              </div>
+              <button type="button" id="btnAddIdentityDoc" class="btn secondary-btn">+ Add Document</button>
+            </div>
+            <p class="field-desc">Recommend enabling Vault Encryption in Preferences before storing identity numbers.</p>
+            <div id="identityDocumentsList" class="faq-container"></div>
+            <button type="button" id="btnAddIdentityDocBottom" class="section-add-bottom-btn">+ Add Document</button>
+          </div>
+
           <!-- Services Offered -->
-          <div class="form-card">
+          <div class="form-card layout-business-only">
             <h3 class="card-title">Services & Capabilities (Used for Checkbox & Multi-select Matching)</h3>
             <p class="field-desc">The AI checks whether form checkboxes match items in this list.</p>
             <div class="tag-input-container">
@@ -185,7 +305,7 @@
           </div>
 
           <!-- Operating Hours Builder -->
-          <div class="form-card">
+          <div class="form-card layout-business-only">
             <div class="card-header-row">
               <h3 class="card-title">Operating / Trading Hours</h3>
               <label class="checkbox-label">
@@ -249,9 +369,12 @@
             </div>
           </div>
 
-          <!-- Business Descriptions -->
-          <div class="form-card">
-            <h3 class="card-title">Business Descriptions & Copy</h3>
+          <!-- Business / Personal Descriptions -->
+          <div class="form-card layout-nonblank-only">
+            <div class="card-header-row">
+              <h3 id="descCardTitle" class="card-title" style="margin-bottom: 0;">Business Descriptions & Copy</h3>
+              <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_descriptions"> 🔒 PII</label>
+            </div>
             <div class="field-group">
               <div class="label-row">
                 <label for="profDescShort">Short Pitch / Summary (Used for fields with character limits)</label>
@@ -260,28 +383,33 @@
               <input type="text" id="profDescShort" class="text-input" placeholder="Brief summary under 140 characters...">
             </div>
             <div class="field-group" style="margin-top: 12px;">
-              <label for="profDescFull">Comprehensive Full Description</label>
-              <textarea id="profDescFull" class="textarea-input" rows="6" placeholder="Full overview of services, coverage areas, equipment, and company scope..."></textarea>
+              <label for="profDescFull">Comprehensive Full Description / Notes</label>
+              <textarea id="profDescFull" class="textarea-input" rows="6" placeholder="Full overview or additional background notes..."></textarea>
             </div>
           </div>
 
           <!-- FAQs & Knowledge -->
           <div class="form-card">
             <div class="card-header-row">
-              <h3 class="card-title">Questions, FAQs & Business Knowledge</h3>
-              <button id="btnAddFaq" class="btn secondary-btn">+ Add Q&A</button>
+              <div class="card-title-with-pii">
+                <h3 class="card-title" style="margin-bottom: 0;">Questions, FAQs & Knowledge</h3>
+                <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_faqs"> 🔒 PII</label>
+              </div>
+              <button type="button" id="btnAddFaq" class="btn secondary-btn">+ Add Q&A</button>
             </div>
             <div id="faqList" class="faq-container"></div>
+            <button type="button" id="btnAddFaqBottom" class="section-add-bottom-btn">+ Add Q&A</button>
           </div>
 
           <!-- Custom Key-Value Fields -->
           <div class="form-card">
             <div class="card-header-row">
               <h3 class="card-title">Custom Key-Value Attributes</h3>
-              <button id="btnAddCustomField" class="btn secondary-btn">+ Add Custom Field</button>
+              <button type="button" id="btnAddCustomField" class="btn secondary-btn">+ Add Custom Field</button>
             </div>
             <p class="field-desc">Add arbitrary facts (e.g. ABN, Insurances, Police Clearances, Year Established). Gemini AI can reference these for any form field.</p>
             <div id="customFieldsList" class="custom-fields-container"></div>
+            <button type="button" id="btnAddCustomFieldBottom" class="section-add-bottom-btn">+ Add Custom Field</button>
           </div>
         </div>
 
@@ -409,6 +537,23 @@
         </div>
 
         <div id="apiTestStatus" class="test-status-box hidden" style="margin-bottom: 20px;"></div>
+
+        <!-- PII Privacy Policy Card (Simple & Advanced) -->
+        <div class="form-card" id="cardAiPiiPolicy">
+          <div class="toggle-row" style="padding: 0; border-bottom: none;">
+            <div>
+              <strong>🔒 Allow sending PII to Cloud AI</strong>
+              <div class="subtext">When disabled (default), fields marked as PII (e.g. DOB, email, street, ID docs) are withheld from Cloud AI while Tier 1 &amp; local localhost models still fill locally.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="aiAllowPiiCloud">
+              <span class="slider round"></span>
+            </label>
+          </div>
+          <div id="aiEndpointPrivacyBadge" class="privacy-status-pill cloud" style="margin-top: 12px;">
+            ☁️ Cloud / External endpoint — PII-marked fields are withheld unless enabled above.
+          </div>
+        </div>
 
         <!-- Provider Selection Card -->
         <div class="form-card">
@@ -787,6 +932,17 @@
             </label>
           </div>
 
+          <div class="toggle-row advanced-only">
+            <div>
+              <strong>Allow capturing identity document IDs when Vault is unencrypted</strong>
+              <div class="subtext">⚠️ Security Override: Allows saving Driver's Licence, Passport, Medicare, and TFN/SSN fields from web forms without Master Password encryption.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="prefAllowDocIdsWithoutVault">
+              <span class="slider round"></span>
+            </label>
+          </div>
+
           <!-- Domain Exclusion Blacklist (Advanced Only) -->
           <div class="field-group advanced-only" style="margin-top: 18px; border-top: 1px solid var(--border-color); padding-top: 16px;">
             <label for="prefDomainBlacklist">Domain Exclusion Blacklist</label>
@@ -877,6 +1033,28 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Create New Profile Template Modal -->
+  <div id="newProfileModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="card-title" style="margin-bottom: 0;">Create New Profile</h3>
+        <button type="button" id="btnCloseNewProfileModal" class="item-remove-btn" title="Close">×</button>
+      </div>
+      <div class="field-group" style="margin-top: 12px;">
+        <label for="newProfileNameInput">Profile Name</label>
+        <input type="text" id="newProfileNameInput" class="text-input" placeholder="e.g. Personal AU Police Check, Acme Corp">
+      </div>
+      <div class="field-group" style="margin-top: 14px;">
+        <label>Choose a Template</label>
+        <div id="newProfileTemplateGrid" class="template-grid"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnCancelNewProfileModal" class="btn secondary-btn">Cancel</button>
+        <button type="button" id="btnConfirmNewProfileModal" class="btn primary-btn">Create Profile</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="options.js"></script>

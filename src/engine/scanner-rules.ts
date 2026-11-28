@@ -3,6 +3,7 @@
  */
 
 import type { FieldMetadata, ScannedFormField } from '../types/engine.js';
+import type { FieldSensitivity } from '../types/capture.js';
 
 interface FieldElementLike {
   readonly isConnected?: boolean; readonly type?: string; readonly name?: string;
@@ -12,12 +13,9 @@ interface FieldElementLike {
 
 export type ScanElementTarget = Element | HTMLElement | FieldElementLike;
 
-const SENSITIVE_KEYWORDS: readonly string[] = [
-  'password', 'passcode', 'pwd', 'cvv', 'cvc', 'security code', 'card number',
-  'credit card', 'debit card', 'exp-date', 'cc-exp', 'cc-number', 'cc number',
-  'ssn', 'tax id', 'social security', 'pin', 'otp', '2fa', 'token', 'auth code',
-  'secret', 'bank account', 'routing number', 'cardholder'
-];
+const STRICT_BLOCKED_REGEX = /\b(password|passcode|pwd|cvv|cvc|security code|card number|credit card|debit card|exp date|cc exp|cc number|pin|pin code|pincode|otp|2fa|one\s*time\s*(code|password|passcode)|token|auth code|secret|bank account|bsb|routing number|cardholder)\b/i;
+const LEGACY_TAX_SSN_REGEX = /\b(ssn|tax id|social security)\b/i;
+const DOCUMENT_ID_REGEX = /\b(driver'?s?\s*licen[cs]e|licen[cs]e\s*(no|num|number)|passport(\s*(no|num|number))?|medicare(\s*(no|num|number|card|irn))?|tfn|tax\s*file(\s*number)?|ssn|tax\s*id|social\s*security|national\s*id|birth\s*certificate(\s*(no|num|number))?|citizenship\s*(certificate|no|num|number)|immicard|visa\s*number)\b/i;
 
 const UTILITY_KEYWORDS: readonly string[] = [
   'search', 'query', 'captcha', 'verification', 'verify', 'coupon', 'promo',
@@ -123,12 +121,9 @@ export function extractGroupContext(el: Element): string {
   return '';
 }
 
-export function isSensitiveField(el: ScanElementTarget | null | undefined, extraLabel = ''): boolean {
-  if (!el) return false;
-  if ('type' in el && (el.type || '').toLowerCase() === 'password') return true;
-
+function buildSensitivityText(el: ScanElementTarget, extraLabel = ''): string {
   const ariaLabel = typeof el.getAttribute === 'function' ? (el.getAttribute('aria-label') || '') : '';
-  const textToCheck = [
+  return [
     extraLabel || '',
     ('name' in el && el.name) || '',
     ('id' in el && el.id) || '',
@@ -136,8 +131,39 @@ export function isSensitiveField(el: ScanElementTarget | null | undefined, extra
     ariaLabel,
     ('placeholder' in el && el.placeholder) || ''
   ].join(' ').toLowerCase().replace(/[-_]/g, ' ');
+}
 
-  return SENSITIVE_KEYWORDS.some((kw) => textToCheck.includes(kw.replace(/[-_]/g, ' ')));
+export function classifyFieldSensitivity(el: ScanElementTarget | null | undefined, extraLabel = ''): FieldSensitivity {
+  if (!el) return 'safe';
+  if ('type' in el && (el.type || '').toLowerCase() === 'password') return 'blocked';
+  const textToCheck = buildSensitivityText(el, extraLabel);
+  if (STRICT_BLOCKED_REGEX.test(textToCheck)) return 'blocked';
+  if (DOCUMENT_ID_REGEX.test(textToCheck)) return 'document-id';
+  return 'safe';
+}
+
+export function isSensitiveField(el: ScanElementTarget | null | undefined, extraLabel = ''): boolean {
+  if (!el) return false;
+  if ('type' in el && (el.type || '').toLowerCase() === 'password') return true;
+  const textToCheck = buildSensitivityText(el, extraLabel);
+  return STRICT_BLOCKED_REGEX.test(textToCheck) || LEGACY_TAX_SSN_REGEX.test(textToCheck);
+}
+
+export function isUtilityField(
+  info: Partial<FieldMetadata | ScannedFormField> | null | undefined,
+  el: ScanElementTarget | null | undefined
+): boolean {
+  if (!el) return true;
+  const textToCheck = [
+    info?.label || '',
+    info?.name || '',
+    info?.id || '',
+    info?.placeholder || '',
+    ('name' in el && el.name) || '',
+    ('id' in el && el.id) || ''
+  ].join(' ').toLowerCase().replace(/[-_]/g, ' ');
+
+  return UTILITY_KEYWORDS.some((kw) => textToCheck.includes(kw.replace(/[-_]/g, ' ')));
 }
 
 export function isLearnableField(
@@ -150,16 +176,7 @@ export function isLearnableField(
   const type = (info?.type || ('type' in el && el.type) || '').toLowerCase();
   if (['password', 'hidden', 'submit', 'reset', 'button', 'file', 'image'].includes(type)) return false;
 
-  const textToCheck = [
-    info?.label || '',
-    info?.name || '',
-    info?.id || '',
-    info?.placeholder || '',
-    ('name' in el && el.name) || '',
-    ('id' in el && el.id) || ''
-  ].join(' ').toLowerCase().replace(/[-_]/g, ' ');
-
-  if (UTILITY_KEYWORDS.some((kw) => textToCheck.includes(kw.replace(/[-_]/g, ' ')))) return false;
+  if (isUtilityField(info, el)) return false;
   const label = (info?.label || '').trim();
   return Boolean(label && label.length >= 2 && label.length <= 90);
 }

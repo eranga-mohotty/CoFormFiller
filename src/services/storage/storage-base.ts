@@ -55,7 +55,9 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   fillOnlyEmptyFields: true,
   highlightDuration: 2500,
   smartLearningEnabled: true,
-  debugLogging: false
+  debugLogging: false,
+  allowPiiToCloudAi: false,
+  allowDocumentIdsWithoutVault: false
 };
 
 export interface StorageBackend {

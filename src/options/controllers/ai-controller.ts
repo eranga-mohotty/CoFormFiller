@@ -4,8 +4,19 @@
 
 import { $, showToast } from './common.js';
 import { getSettings, saveSettings } from '../../services/storage.js';
+import { isLocalAiEndpoint } from '../../engine/ai/pii-filter.js';
 import type { MessageResponse, TestKeyResponseData } from '../../types/messages.js';
 import { OPENAI_PRESETS, getAiFormSettings, populateAiForm } from './ai-form.js';
+
+function updateEndpointPrivacyBadge(): void {
+  const badge = $('aiEndpointPrivacyBadge');
+  if (!badge) return;
+  const isLocal = isLocalAiEndpoint(getAiFormSettings());
+  badge.textContent = isLocal
+    ? '🟢 Local endpoint detected (localhost) — PII stays on-device and is allowed locally.'
+    : '☁️ Cloud / External endpoint — PII-marked fields are withheld unless enabled above.';
+  badge.className = isLocal ? 'privacy-status-pill local' : 'privacy-status-pill cloud';
+}
 
 export function updateProviderPanels(selected: string): void {
   const panels: Record<string, HTMLElement | null> = {
@@ -15,6 +26,7 @@ export function updateProviderPanels(selected: string): void {
     custom: $('panel-provider-custom')
   };
   Object.entries(panels).forEach(([key, el]) => el?.classList.toggle('hidden', key !== selected));
+  updateEndpointPrivacyBadge();
 }
 
 export function updateOllamaTipVisibility(): void {
@@ -48,9 +60,9 @@ export async function loadAiSettings(): Promise<void> {
   const provider = s.aiProvider || 'gemini';
   const radio = document.querySelector<HTMLInputElement>(`input[name="aiProvider"][value="${provider}"]`);
   if (radio) radio.checked = true;
-  updateProviderPanels(provider);
 
   populateAiForm(s);
+  updateProviderPanels(provider);
   initOllamaSecurityTip();
   updateOllamaTipVisibility();
 }
@@ -102,9 +114,14 @@ function setupPresetAndControls(): void {
       if (keyInput) keyInput.placeholder = preset.keyPlaceholder;
     }
     updateOllamaTipVisibility();
+    updateEndpointPrivacyBadge();
   });
 
-  $('openaiBaseUrl')?.addEventListener('input', updateOllamaTipVisibility);
+  $('openaiBaseUrl')?.addEventListener('input', () => {
+    updateOllamaTipVisibility();
+    updateEndpointPrivacyBadge();
+  });
+  $('customEndpointUrl')?.addEventListener('input', updateEndpointPrivacyBadge);
   $('btnToggleApiKey')?.addEventListener('click', () => {
     const keyInput = $<HTMLInputElement>('geminiApiKey');
     if (keyInput) keyInput.type = keyInput.type === 'password' ? 'text' : 'password';

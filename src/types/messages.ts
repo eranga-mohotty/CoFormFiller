@@ -3,8 +3,17 @@
  * Discriminated unions for all extension runtime messages and response envelopes.
  */
 
-import type { Profile, LearnedFieldSaveResult } from './domain.js';
+import type { Profile, ProfileLayoutMode, ProfileTemplateId, LearnedFieldSaveResult } from './domain.js';
 import type { FillInstruction, ScannedFieldInfo } from './engine.js';
+import type {
+  CapturePageResponseData,
+  CapturePageFieldsMessage,
+  CreateProfileMessage,
+  PreviewCapturedFieldsMessage,
+  PreviewCapturedFieldsResponseData,
+  SaveCapturedFieldsMessage,
+  SaveCapturedFieldsResponseData
+} from './capture.js';
 
 /** Standard response envelope for all extension runtime messages */
 export interface MessageResponse<T = unknown> {
@@ -13,14 +22,18 @@ export interface MessageResponse<T = unknown> {
   readonly error?: string;
 }
 
-/** All 14 canonical extension message actions */
+/** Canonical extension message actions */
 export type MessageAction =
   | 'GET_STATUS'
   | 'GET_ACTIVE_PROFILE'
   | 'SWITCH_PROFILE'
+  | 'CREATE_PROFILE'
   | 'RUN_AI_FILL'
   | 'TEST_KEY'
   | 'SAVE_LEARNED_FIELDS'
+  | 'CAPTURE_PAGE_FIELDS'
+  | 'PREVIEW_CAPTURED_FIELDS'
+  | 'SAVE_CAPTURED_FIELDS'
   | 'GET_VAULT_STATUS'
   | 'UNLOCK_VAULT'
   | 'LOCK_VAULT'
@@ -41,18 +54,17 @@ export interface RunAiFillPayload {
 export interface TestKeyPayload { readonly settings?: Record<string, unknown>; }
 export interface SaveLearnedFieldsPayload { readonly key: string; readonly value: string; }
 export interface UnlockVaultPayload { readonly passphrase: string; }
-export interface SetupVaultPayload {
-  readonly passphrase: string;
-  readonly options?: { readonly autoLockMinutes?: number };
-}
+export interface SetupVaultPayload { readonly passphrase: string; readonly options?: { readonly autoLockMinutes?: number }; }
 export interface DisableVaultPayload { readonly passphrase: string; }
-export interface ChangeVaultPasswordPayload {
-  readonly currentPassphrase: string;
-  readonly newPassphrase: string;
-}
+export interface ChangeVaultPasswordPayload { readonly currentPassphrase: string; readonly newPassphrase: string; }
 
 // Response Data Types
-export interface StatusProfileSummary { readonly id: string; readonly name: string; }
+export interface StatusProfileSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly profileType?: ProfileLayoutMode;
+  readonly templateId?: ProfileTemplateId;
+}
 export interface StatusSettingsSummary {
   readonly showFloatingButton?: boolean;
   readonly floatingButtonPosition?: string;
@@ -61,6 +73,9 @@ export interface StatusSettingsSummary {
   readonly fillOnlyEmptyFields?: boolean;
   readonly highlightDuration?: number;
   readonly smartLearningEnabled?: boolean;
+  readonly advancedMode?: boolean;
+  readonly allowPiiToCloudAi?: boolean;
+  readonly allowDocumentIdsWithoutVault?: boolean;
 }
 export interface ExtensionStatusData {
   readonly hasApiKey: boolean;
@@ -69,14 +84,18 @@ export interface ExtensionStatusData {
   readonly isLocked: boolean;
   readonly provider: string;
   readonly model: string;
+  readonly isLocalEndpoint?: boolean;
   readonly activeProfile: StatusProfileSummary | null;
   readonly profiles: readonly StatusProfileSummary[];
   readonly settings: StatusSettingsSummary;
 }
 export interface SwitchProfileResponseData { readonly activeProfile: StatusProfileSummary; }
+export interface CreateProfileResponseData { readonly profile: StatusProfileSummary; }
 export interface RunAiFillResponseData {
   readonly fills: readonly FillInstruction[];
   readonly durationMs: number;
+  readonly withheldPiiCount?: number;
+  readonly isLocalEndpoint?: boolean;
 }
 export interface TestKeyResponseData {
   readonly durationMs: number;
@@ -115,14 +134,18 @@ export interface ChangeVaultPasswordMessage { readonly action: 'CHANGE_VAULT_PAS
 export interface FillPageMessage { readonly action: 'FILL_PAGE'; readonly payload?: undefined; readonly type?: string; }
 export interface CountFieldsMessage { readonly action: 'COUNT_FIELDS'; readonly payload?: undefined; readonly type?: string; }
 
-/** Discriminated union of all 14 extension runtime messages */
+/** Discriminated union of all extension runtime messages */
 export type ExtensionMessage =
   | GetStatusMessage
   | GetActiveProfileMessage
   | SwitchProfileMessage
+  | CreateProfileMessage
   | RunAiFillMessage
   | TestKeyMessage
   | SaveLearnedFieldsMessage
+  | CapturePageFieldsMessage
+  | PreviewCapturedFieldsMessage
+  | SaveCapturedFieldsMessage
   | GetVaultStatusMessage
   | UnlockVaultMessage
   | LockVaultMessage
@@ -137,9 +160,13 @@ export interface MessageResponseMap {
   GET_STATUS: ExtensionStatusData;
   GET_ACTIVE_PROFILE: Profile | null;
   SWITCH_PROFILE: SwitchProfileResponseData;
+  CREATE_PROFILE: CreateProfileResponseData;
   RUN_AI_FILL: RunAiFillResponseData;
   TEST_KEY: TestKeyResponseData;
   SAVE_LEARNED_FIELDS: SaveLearnedFieldsResponseData;
+  CAPTURE_PAGE_FIELDS: CapturePageResponseData;
+  PREVIEW_CAPTURED_FIELDS: PreviewCapturedFieldsResponseData;
+  SAVE_CAPTURED_FIELDS: SaveCapturedFieldsResponseData;
   GET_VAULT_STATUS: VaultStatusResponseData;
   UNLOCK_VAULT: VaultOperationResponseData;
   LOCK_VAULT: VaultOperationResponseData;

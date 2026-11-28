@@ -77,12 +77,36 @@ export function renderFaqs(container: HTMLElement, faqs: FaqItem[], onUpdate?: (
   });
 }
 
+function createPiiBadgeButton(
+  cf: CustomField,
+  defaultIsPii: boolean,
+  onUpdate?: () => void
+): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  const getEffective = () => (typeof cf.isPii === 'boolean' ? cf.isPii : defaultIsPii);
+  const sync = () => {
+    const active = getEffective();
+    btn.className = active ? 'pii-toggle-pill active advanced-only' : 'pii-toggle-pill advanced-only';
+    btn.textContent = active ? '🔒 PII' : 'PII';
+  };
+  sync();
+  btn.title = 'When active, Cloud AI will not receive this field unless Allow PII is enabled';
+  btn.addEventListener('click', () => {
+    cf.isPii = !getEffective();
+    sync();
+    if (onUpdate) onUpdate();
+  });
+  return btn;
+}
+
 function createCustomFieldCard(
   cf: CustomField,
   index: number,
   customFields: CustomField[],
   container: HTMLElement,
-  onUpdate?: () => void
+  onUpdate?: () => void,
+  defaultIsPii = false
 ): HTMLDivElement {
   const card = document.createElement('div');
   card.className = 'custom-field-item';
@@ -91,7 +115,7 @@ function createCustomFieldCard(
   removeBtn.textContent = '×';
   removeBtn.addEventListener('click', () => {
     customFields.splice(index, 1);
-    renderCustomFields(container, customFields, onUpdate);
+    renderCustomFields(container, customFields, onUpdate, defaultIsPii);
     if (onUpdate) onUpdate();
   });
 
@@ -102,24 +126,29 @@ function createCustomFieldCard(
   kInput.type = 'text';
   kInput.className = 'text-input cf-key-input';
   kInput.value = cf.key || '';
-  kInput.placeholder = 'e.g. License Number, Established Year';
+  kInput.placeholder = 'e.g. License Number, Purpose of Check';
   kInput.addEventListener('input', () => { cf.key = kInput.value; if (onUpdate) onUpdate(); });
 
   const vInput = document.createElement('input');
   vInput.type = 'text';
   vInput.className = 'text-input cf-val-input';
   vInput.value = cf.value || '';
-  vInput.placeholder = 'e.g. LIC-12345';
+  vInput.placeholder = cf.placeholder || 'e.g. LIC-12345';
   vInput.addEventListener('input', () => { cf.value = vInput.value; if (onUpdate) onUpdate(); });
 
   grid.append(createInputGroup('Attribute / Key Name', kInput), createInputGroup('Value', vInput));
-  card.append(removeBtn, grid);
+  card.append(removeBtn, createPiiBadgeButton(cf, defaultIsPii, onUpdate), grid);
   return card;
 }
 
-export function renderCustomFields(container: HTMLElement, customFields: CustomField[], onUpdate?: () => void): void {
+export function renderCustomFields(
+  container: HTMLElement,
+  customFields: CustomField[],
+  onUpdate?: () => void,
+  defaultIsPii = false
+): void {
   container.replaceChildren();
   customFields.forEach((cf, index) => {
-    container.appendChild(createCustomFieldCard(cf, index, customFields, container, onUpdate));
+    container.appendChild(createCustomFieldCard(cf, index, customFields, container, onUpdate, defaultIsPii));
   });
 }

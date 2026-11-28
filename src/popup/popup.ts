@@ -3,7 +3,9 @@
  * Coordinates UI rendering, user events, and IPC lifecycle.
  */
 
+import type { ExtensionStatusData } from '../types/messages.js';
 import {
+  NEW_PROFILE_SENTINEL,
   getPopupElements,
   updateVaultLockUi,
   renderProfileOptions,
@@ -22,10 +24,20 @@ import {
   openOptionsTab,
   openTestFormsTab
 } from './popup-ipc.js';
+import {
+  initInlineNewProfileControls,
+  runDirectSaveFlow,
+  openReviewSaveFlow,
+  cancelReviewSaveFlow,
+  confirmReviewSaveFlow
+} from './popup-capture.js';
+
+let latestStatus: ExtensionStatusData | null = null;
 
 async function loadPopupStatus(els: PopupElements): Promise<void> {
   try {
     const status = await getExtensionStatus();
+    latestStatus = status;
     updateVaultLockUi(els, status.isEncrypted, status.isLocked);
     renderProfileOptions(els, status.profiles, status.activeProfile?.id, status.isLocked);
     renderApiStatus(els, status.isLocked, status.hasApiKey, status.provider, status.model);
@@ -38,16 +50,12 @@ async function loadPopupStatus(els: PopupElements): Promise<void> {
 
 async function handleUnlockSubmit(els: PopupElements): Promise<void> {
   const pin = els.popupVaultPinInput?.value.trim() ?? '';
-  if (!pin) {
-    setVaultErrorMessage(els, 'Please enter PIN or password.');
-    return;
-  }
+  if (!pin) return setVaultErrorMessage(els, 'Please enter PIN or password.');
 
   if (els.btnPopupUnlock) {
     els.btnPopupUnlock.disabled = true;
     els.btnPopupUnlock.textContent = '...';
   }
-
   try {
     const res = await unlockVaultPassphrase(pin);
     if (res?.success) {
@@ -68,7 +76,6 @@ async function handleUnlockSubmit(els: PopupElements): Promise<void> {
 async function handleFillPage(els: PopupElements): Promise<void> {
   els.btnFillPage.disabled = true;
   els.btnFillText.textContent = 'Triggering Fill...';
-
   const success = await triggerTabFill();
   if (success) {
     els.btnFillText.textContent = 'Fill In Progress...';
@@ -77,6 +84,11 @@ async function handleFillPage(els: PopupElements): Promise<void> {
     els.btnFillText.textContent = 'No Active Tab';
     els.btnFillPage.disabled = false;
   }
+}
+
+function resolveTargetProfileId(els: PopupElements): string | undefined {
+  const val = els.profileSelect.value;
+  return val && val !== NEW_PROFILE_SENTINEL ? val : latestStatus?.activeProfile?.id;
 }
 
 function setupEventListeners(els: PopupElements): void {
@@ -94,10 +106,27 @@ function setupEventListeners(els: PopupElements): void {
     await loadPopupStatus(els);
   });
 
-  els.profileSelect.addEventListener('change', () => {
-    if (els.profileSelect.value) void switchProfile(els.profileSelect.value);
+  els.profileSelect.addEventListener('change', async () => {
+    const val = els.profileSelect.value;
+    if (val === NEW_PROFILE_SENTINEL) {
+      els.inlineNewProfileBox?.classList.remove('hidden');
+      els.inlineNewProfileName?.focus();
+    } else if (val) {
+      els.inlineNewProfileBox?.classList.add('hidden');
+      await switchProfile(val);
+      await loadPopupStatus(els);
+    }
   });
+
   els.btnFillPage.addEventListener('click', () => { void handleFillPage(els); });
+  els.btnDirectSave?.addEventListener('click', () => { void runDirectSaveFlow(els, resolveTargetProfileId(els)); });
+  els.btnReviewSave?.addEventListener('click', () => { void openReviewSaveFlow(els, latestStatus, resolveTargetProfileId(els)); });
+  els.btnReviewBack?.addEventListener('click', () => cancelReviewSaveFlow(els));
+  els.btnReviewCancel?.addEventListener('click', () => cancelReviewSaveFlow(els));
+  els.btnReviewConfirmSave?.addEventListener('click', () => {
+    void confirmReviewSaveFlow(els, resolveTargetProfileId(els));
+  });
+  initInlineNewProfileControls(els, () => loadPopupStatus(els));
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

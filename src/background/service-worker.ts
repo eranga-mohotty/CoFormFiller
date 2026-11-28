@@ -9,6 +9,9 @@ import {
   handleSwitchProfile, handleTestKey, handleRunAiFill, handleVaultMessage
 } from './message-handlers.js';
 import {
+  handleCreateProfile, handlePreviewCapturedFields, handleSaveCapturedFields
+} from './capture-handlers.js';
+import {
   isVaultEncrypted, isVaultLocked, lockVault, getSettings
 } from '../services/storage.js';
 
@@ -118,6 +121,9 @@ export async function routeMessage(
     if (action === MSG.GET_ACTIVE_PROFILE || action === 'GET_ACTIVE_PROFILE') return await handleGetActiveProfile();
     if (action === MSG.LEARN_FIELD || action === 'SAVE_LEARNED_FIELDS') return await handleLearnField(msg);
     if (action === MSG.SWITCH_PROFILE || action === 'SWITCH_PROFILE') return await handleSwitchProfile(msg);
+    if (action === 'CREATE_PROFILE') return await handleCreateProfile(msg);
+    if (action === 'PREVIEW_CAPTURED_FIELDS') return await handlePreviewCapturedFields(msg);
+    if (action === 'SAVE_CAPTURED_FIELDS') return await handleSaveCapturedFields(msg);
     if (action === MSG.TEST_KEY || action === 'TEST_KEY') return await handleTestKey(msg);
     if (action === MSG.RUN_AI_FILL || action === 'RUN_AI_FILL') return await handleRunAiFill(msg);
     if (isVaultAction(msg)) return await handleVaultMessage(action, msg);
