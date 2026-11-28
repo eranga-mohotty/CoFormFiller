@@ -4,7 +4,7 @@
 
 import { PROFILE_TEMPLATES } from '../services/storage/storage-template.js';
 import type { ProfileTemplateId } from '../types/domain.js';
-import type { CaptureSaveItemInput } from '../types/capture.js';
+import type { CapturedConflictPreview, CaptureSaveItemInput } from '../types/capture.js';
 import type { ExtensionStatusData } from '../types/messages.js';
 import {
   captureActiveTabFields,
@@ -104,6 +104,17 @@ export async function runDirectSaveFlow(
   }
 }
 
+export function buildReviewRowsFromPreviews(
+  previews: readonly CapturedConflictPreview[]
+): ReviewRowState[] {
+  return previews.map((p) => ({
+    included: !p.hasConflict && !(p.controlKind === 'checkbox' && p.newValue.trim().toLowerCase() === 'false'),
+    key: p.key, value: p.newValue, targetField: p.targetField,
+    isDocumentId: p.isDocumentId, isPii: p.defaultPii, hasConflict: p.hasConflict,
+    existingValue: p.existingValue, controlKind: p.controlKind
+  }));
+}
+
 export async function openReviewSaveFlow(
   els: PopupElements,
   status: ExtensionStatusData | null,
@@ -124,11 +135,7 @@ export async function openReviewSaveFlow(
     }
 
     activeReviewTargetProfileId = targetProfileId;
-    activeReviewRows = previewResp.data.previews.map((p) => ({
-      included: !p.hasConflict, key: p.key, value: p.newValue, targetField: p.targetField,
-      isDocumentId: p.isDocumentId, isPii: p.defaultPii, hasConflict: p.hasConflict,
-      existingValue: p.existingValue, controlKind: p.controlKind
-    }));
+    activeReviewRows = buildReviewRowsFromPreviews(previewResp.data.previews);
 
     const targetName = status?.profiles?.find((p) => p.id === targetProfileId)?.name
       || status?.activeProfile?.name || 'Active Profile';

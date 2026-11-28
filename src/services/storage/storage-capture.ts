@@ -188,6 +188,8 @@ export function applyCapturedItemsToProfile(
     } else if (existing && !item.overwrite) {
       skippedConflictCount++;
       continue;
+    } else if (!existing && !item.overwrite && item.controlKind === 'checkbox' && item.value.trim().toLowerCase() === 'false') {
+      continue;
     }
     saveSingleItem(updated, item, defaultPii);
     savedCount++;

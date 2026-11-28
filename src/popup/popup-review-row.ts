@@ -42,7 +42,10 @@ export function buildReviewRowElement(row: ReviewRowState, showPiiToggle: boolea
   const cb = document.createElement('input');
   cb.type = 'checkbox';
   cb.checked = row.included;
-  cb.title = row.hasConflict ? 'Check to overwrite existing profile value' : 'Include this field';
+  const isOptionalFalseCb = !row.hasConflict && row.controlKind === 'checkbox' && row.value.trim().toLowerCase() === 'false';
+  cb.title = row.hasConflict
+    ? 'Check to overwrite existing profile value'
+    : (isOptionalFalseCb ? 'Unchecked checkbox — check to explicitly save as false' : 'Include this field');
   cb.addEventListener('change', () => { row.included = cb.checked; });
 
   const keyInput = document.createElement('input');

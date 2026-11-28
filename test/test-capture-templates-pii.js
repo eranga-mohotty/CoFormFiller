@@ -26,6 +26,7 @@ import { isLocalAiEndpoint, sanitizeProfileForAiPrompt } from '../src/engine/ai/
 import { buildPromptPayload } from '../src/engine/ai-agent.js';
 import { routeMessage } from '../src/background/service-worker.js';
 import { exportConfiguration, importConfiguration } from '../src/utils/importer.js';
+import { buildReviewRowsFromPreviews } from '../src/popup/popup-capture.js';
 
 function createMockFieldEl(opts = {}) {
   const tagName = (opts.tagName || 'INPUT').toUpperCase();
@@ -417,6 +418,43 @@ assert.strictEqual(arrProfs[0].profileType, 'blank');
 assert.strictEqual(arrProfs[0].templateId, 'blank');
 assert.strictEqual(arrProfs[1].profileType, 'personal');
 assert.strictEqual(arrProfs[1].templateId, 'personal-general');
+
+// 8.8 Direct Save skips new false checkboxes, detects conflicts on existing true->false, Review keeps false unchecked by default
+const cbProf = await createProfile('Checkbox Policy', {}, { templateId: 'personal-general' });
+const directCbSave = applyCapturedItemsToProfile(cbProf, [
+  { key: 'Australian Citizen', value: 'true', controlKind: 'checkbox', overwrite: false },
+  { key: 'Pet Grooming', value: 'false', controlKind: 'checkbox', overwrite: false },
+  { key: 'Solar Panel Installation', value: 'false', controlKind: 'checkbox', overwrite: false }
+], { allowDocumentIds: false });
+assert.strictEqual(directCbSave.savedCount, 1, 'Direct Save must skip new false checkboxes');
+assert.strictEqual(directCbSave.skippedConflictCount, 0);
+assert.strictEqual(directCbSave.updatedProfile.data.customFields.some((c) => c.key === 'Pet Grooming'), false);
+assert.strictEqual(directCbSave.updatedProfile.data.customFields.find((c) => c.key === 'Australian Citizen')?.value, 'true');
+
+const conflictFalseCb = applyCapturedItemsToProfile(directCbSave.updatedProfile, [
+  { key: 'Australian Citizen', value: 'false', controlKind: 'checkbox', overwrite: false }
+], { allowDocumentIds: false });
+assert.strictEqual(conflictFalseCb.savedCount, 0);
+assert.strictEqual(conflictFalseCb.skippedConflictCount, 1, 'Direct Save must flag existing true->false as conflict');
+assert.strictEqual(conflictFalseCb.updatedProfile.data.customFields.find((c) => c.key === 'Australian Citizen')?.value, 'true');
+
+const cbPreviews = computeCapturePreview(directCbSave.updatedProfile, [
+  { uid: 'cb1', key: 'Has Dual Citizenship', value: 'true', controlKind: 'checkbox', fieldType: 'checkbox', isDocumentId: false, defaultPii: true },
+  { uid: 'cb2', key: 'Prior Convictions', value: 'false', controlKind: 'checkbox', fieldType: 'checkbox', isDocumentId: false, defaultPii: true },
+  { uid: 'cb3', key: 'Australian Citizen', value: 'false', controlKind: 'checkbox', fieldType: 'checkbox', isDocumentId: false, defaultPii: true }
+]);
+const reviewRows = buildReviewRowsFromPreviews(cbPreviews);
+assert.strictEqual(reviewRows[0].included, true, 'New true checkbox checked by default in Review');
+assert.strictEqual(reviewRows[1].included, false, 'New false checkbox deselected by default in Review');
+assert.strictEqual(reviewRows[2].included, false, 'Conflicting false checkbox deselected by default in Review');
+
+const explicitReviewSave = applyCapturedItemsToProfile(directCbSave.updatedProfile, [
+  { key: 'Prior Convictions', value: 'false', controlKind: 'checkbox', overwrite: true },
+  { key: 'Australian Citizen', value: 'false', controlKind: 'checkbox', overwrite: true }
+], { allowDocumentIds: false });
+assert.strictEqual(explicitReviewSave.savedCount, 2, 'Explicit Review & Save opt-in must save false checkboxes');
+assert.strictEqual(explicitReviewSave.updatedProfile.data.customFields.find((c) => c.key === 'Prior Convictions')?.value, 'false');
+assert.strictEqual(explicitReviewSave.updatedProfile.data.customFields.find((c) => c.key === 'Australian Citizen')?.value, 'false');
 
 console.log('✓ All CodeRabbit regression checks passed');
 
