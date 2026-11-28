@@ -3,6 +3,7 @@
  * Pure Web Platform APIs with zero runtime dependencies.
  */
 
+import { sanitizeProfileForAiPrompt } from './pii-filter.js';
 import type {
   FieldMetadata,
   ScannedFormField,
@@ -92,13 +93,12 @@ function simplifyField(item: ScannedPromptFieldInput): FieldMetadata {
 }
 
 function buildSystemInstruction(
-  profile: Profile | CompanyProfile | Record<string, unknown>,
+  profileData: Record<string, unknown>,
   settings: AiRequestOptions = {}
 ): string {
   const customInstructions = settings.customPromptInstructions
     ? `\nUSER CUSTOM INSTRUCTIONS:\n${settings.customPromptInstructions}\n`
     : '';
-  const profileData = ('data' in profile && profile.data ? profile.data : profile) ?? {};
 
   return `You are SmartForm AI, an intelligent executive assistant and form-filling agent.
 Your objective is to examine the provided Web Form Fields and fill them using the Profile Knowledge Base provided.
@@ -114,13 +114,16 @@ export function buildPromptPayload(
   profile: Profile | CompanyProfile | Record<string, unknown>,
   settings: AiRequestOptions = {}
 ): AiPromptPayload {
-  const systemInstruction = buildSystemInstruction(profile, settings);
+  const { sanitizedData, withheldPiiCount, isLocalEndpoint } = sanitizeProfileForAiPrompt(profile, settings);
+  const systemInstruction = buildSystemInstruction(sanitizedData, settings);
   const simplifiedFields = fields.map(simplifyField);
   const userPrompt = `Please determine the optimal values for the following ${simplifiedFields.length} form field(s):\n${JSON.stringify(simplifiedFields, null, 2)}`;
 
   return {
     systemInstruction,
     userPrompt,
-    simplifiedFields
+    simplifiedFields,
+    withheldPiiCount,
+    isLocalEndpoint
   };
 }

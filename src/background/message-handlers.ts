@@ -5,9 +5,10 @@
 
 import {
   getSettings, getActiveProfile, getProfiles, setActiveProfileId,
-  recordFillLog, saveLearnedFieldToActiveProfile, isVaultEncrypted, isVaultLocked
+  recordFillLog, saveLearnedFieldToActiveProfile, isVaultEncrypted, isVaultLocked,
+  resolveProfileLayoutMode
 } from '../services/storage.js';
-
+import { isLocalAiEndpoint } from '../engine/ai/pii-filter.js';
 import { callAiProvider, buildPromptPayload, testAiConnection } from '../engine/ai-agent.js';
 import type { AppSettings } from '../types/storage.js';
 import type { Profile } from '../types/domain.js';
@@ -70,7 +71,10 @@ function buildStatusSettings(settings: AppSettings): StatusSettingsSummary {
     tier2Enabled: settings.tier2Enabled,
     fillOnlyEmptyFields: settings.fillOnlyEmptyFields,
     highlightDuration: settings.highlightDuration,
-    smartLearningEnabled: settings.smartLearningEnabled !== false
+    smartLearningEnabled: settings.smartLearningEnabled !== false,
+    advancedMode: Boolean(settings.advancedMode),
+    allowPiiToCloudAi: Boolean(settings.allowPiiToCloudAi),
+    allowDocumentIdsWithoutVault: Boolean(settings.allowDocumentIdsWithoutVault)
   };
 }
 
@@ -81,6 +85,9 @@ export async function handleGetStatus(sender?: chrome.runtime.MessageSender): Pr
 
   const provider = settings.aiProvider || 'gemini';
   const senderUrl = sender?.tab?.url || sender?.url || '';
+  const mapSummary = (p: Profile) => ({
+    id: p.id, name: p.name, profileType: resolveProfileLayoutMode(p), templateId: p.templateId
+  });
   const statusData: ExtensionStatusData = {
     hasApiKey: resolveApiKeyPresence(provider, settings),
     isBlacklisted: checkIsBlacklisted(senderUrl, settings.domainBlacklist),
@@ -88,8 +95,9 @@ export async function handleGetStatus(sender?: chrome.runtime.MessageSender): Pr
     isLocked,
     provider,
     model: resolveModelName(provider, settings),
-    activeProfile: activeProfile ? { id: activeProfile.id, name: activeProfile.name } : null,
-    profiles: profiles.map((p) => ({ id: p.id, name: p.name })),
+    isLocalEndpoint: isLocalAiEndpoint(settings),
+    activeProfile: activeProfile ? mapSummary(activeProfile) : null,
+    profiles: profiles.map(mapSummary),
     settings: buildStatusSettings(settings)
   };
 
@@ -125,21 +133,14 @@ export async function handleSwitchProfile(message: Record<string, unknown>): Pro
 export async function handleTestKey(message: Record<string, unknown>): Promise<MessageResponse<TestKeyResponseData>> {
   const payload = (message.payload as Record<string, unknown> | undefined) ?? message;
   const customSettings = (payload.settings as Record<string, unknown> | undefined) || {};
-  const currentSettings = await getSettings();
-  const merged = { ...currentSettings, ...customSettings } as AppSettings;
+  const merged = { ...(await getSettings()), ...customSettings } as AppSettings;
   const result = await testAiConnection(merged);
-
   await recordFillLog({
     url: 'Settings > Test Connection',
     domain: `Test Ping: ${result.provider} (${result.model})`,
-    totalFields: 0,
-    tier1Count: 0,
-    tier2Count: 0,
-    durationMs: result.durationMs,
-    lastPrompt: result.rawPrompt,
-    lastResponse: result.rawResponse
+    totalFields: 0, tier1Count: 0, tier2Count: 0, durationMs: result.durationMs,
+    lastPrompt: result.rawPrompt, lastResponse: result.rawResponse
   });
-
   const responseData: TestKeyResponseData = { durationMs: result.durationMs, result };
   return { success: true, data: responseData, ...responseData };
 }
@@ -148,11 +149,7 @@ function verifyBlacklist(settings: AppSettings, domain?: string, url?: string): 
   if (!settings.domainBlacklist || (!domain && !url)) return;
   let testHost = (domain || '').toLowerCase();
   if (!testHost && url) {
-    try {
-      testHost = new URL(url).hostname.toLowerCase();
-    } catch (_e) {
-      testHost = '';
-    }
+    try { testHost = new URL(url).hostname.toLowerCase(); } catch (_e) { testHost = ''; }
   }
   const patterns = settings.domainBlacklist.split(/[\n,]/).map((p) => p.trim().toLowerCase()).filter(Boolean);
   if (patterns.some((p) => testHost === p || testHost.endsWith('.' + p))) {
@@ -191,6 +188,11 @@ export async function handleRunAiFill(message: Record<string, unknown>): Promise
     lastResponse: settings.debugLogging ? aiResult.rawResponse : null
   });
 
-  const responseData: RunAiFillResponseData = { fills: formattedFills, durationMs: aiResult.durationMs };
+  const responseData: RunAiFillResponseData = {
+    fills: formattedFills,
+    durationMs: aiResult.durationMs,
+    withheldPiiCount: promptPayload.withheldPiiCount ?? 0,
+    isLocalEndpoint: promptPayload.isLocalEndpoint ?? false
+  };
   return { success: true, data: responseData, ...responseData };
 }

@@ -7,8 +7,7 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="popup-container">
-    <!-- Header -->
+  <div id="popupMainView" class="popup-container">
     <header class="header">
       <div class="brand">
         <img src="../icons/icon48.png" alt="SmartForm Logo" class="brand-icon">
@@ -17,7 +16,7 @@
           <span class="brand-tag">Intelligent Form Filler</span>
         </div>
       </div>
-      <div style="display: flex; gap: 6px; align-items: center;">
+      <div class="header-right">
         <button id="btnPopupLockVault" class="icon-btn hidden" title="Lock Storage Now">🔒</button>
         <button id="btnOpenOptions" class="icon-btn" title="Open Settings & Profiles">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -28,20 +27,18 @@
       </div>
     </header>
 
-    <!-- Vault Locked Card -->
-    <div id="popupVaultLockedCard" class="card hidden" style="background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); text-align: center; padding: 12px; margin-bottom: 12px;">
-      <div style="font-weight: 600; font-size: 13px; color: #f87171; margin-bottom: 4px;">🔒 Storage is Locked</div>
-      <p style="font-size: 11.5px; color: #94a3b8; margin-bottom: 10px;">Enter your Master PIN or Password to unlock:</p>
-      <div style="display: flex; gap: 6px;">
-        <input type="password" id="popupVaultPinInput" class="select-input" placeholder="PIN / Password" style="padding: 7px 10px; font-size: 12px;">
-        <button id="btnPopupUnlock" class="primary-btn" style="padding: 7px 14px; font-size: 12px; width: auto; margin-top: 0; white-space: nowrap;">Unlock</button>
+    <div id="popupVaultLockedCard" class="card vault-locked-card hidden">
+      <div class="vault-locked-title">🔒 Storage is Locked</div>
+      <p class="vault-locked-desc">Enter your Master PIN or Password to unlock:</p>
+      <div class="vault-unlock-row">
+        <input type="password" id="popupVaultPinInput" class="select-input compact-input" placeholder="PIN / Password">
+        <button id="btnPopupUnlock" class="primary-btn compact-btn">Unlock</button>
       </div>
-      <div id="popupVaultError" style="font-size: 11px; color: #ef4444; margin-top: 6px;" class="hidden"></div>
+      <div id="popupVaultError" class="vault-error-text hidden"></div>
     </div>
 
-    <!-- Active Profile Card -->
     <div class="card profile-card">
-      <label for="profileSelect" class="card-label">Active Knowledge Profile</label>
+      <label for="profileSelect" class="card-label">Active Knowledge Profile (Fill & Save Target)</label>
       <div class="select-wrapper">
         <select id="profileSelect" class="select-input">
           <option value="">Loading profiles...</option>
@@ -50,9 +47,16 @@
       <div id="noProfilesNotice" class="warning-text hidden">
         No profiles found. <a href="#" id="linkSetupProfile">Create or import one in Settings</a>.
       </div>
+      <div id="inlineNewProfileBox" class="inline-new-profile hidden">
+        <input type="text" id="inlineNewProfileName" class="select-input compact-input" placeholder="New profile name...">
+        <select id="inlineNewProfileTemplate" class="select-input compact-input"></select>
+        <div class="inline-btn-row">
+          <button id="btnConfirmInlineProfile" class="primary-btn compact-btn">Create</button>
+          <button id="btnCancelInlineProfile" class="secondary-action-btn compact-btn">Cancel</button>
+        </div>
+      </div>
     </div>
 
-    <!-- Status & Detected Fields -->
     <div class="status-row">
       <div class="status-item">
         <span class="status-indicator" id="apiStatusIndicator"></span>
@@ -64,18 +68,45 @@
       </div>
     </div>
 
-    <!-- Main Action Button -->
     <button id="btnFillPage" class="primary-btn">
       <span class="btn-icon">⚡</span>
       <span id="btnFillText">Fill Form on Page</span>
     </button>
 
-    <!-- Footer Links -->
+    <div class="capture-btn-row">
+      <button id="btnDirectSave" class="secondary-action-btn" title="Save non-conflicting filled fields straight to the selected profile">
+        📥 Direct Save
+      </button>
+      <button id="btnReviewSave" class="secondary-action-btn" title="Inspect, edit, and resolve conflicts before saving">
+        📝 Review & Save
+      </button>
+    </div>
+
+    <div id="popupActionNotice" class="action-notice hidden"></div>
+
     <footer class="footer">
       <a href="#" id="btnManageProfiles" class="footer-link">Manage Profiles & Settings</a>
       <span class="dot-separator">•</span>
       <a href="#" id="btnOpenDocs" class="footer-link">Test Forms</a>
     </footer>
+  </div>
+
+  <div id="popupReviewView" class="popup-container hidden">
+    <div class="review-header">
+      <button id="btnReviewBack" class="secondary-action-btn compact-btn">← Back</button>
+      <div class="review-header-text">
+        <div class="review-title">Review Page Data</div>
+        <div id="reviewTargetLabel" class="review-subtitle">Saving to Profile</div>
+      </div>
+    </div>
+
+    <div id="reviewDocIdNotice" class="doc-id-notice hidden"></div>
+    <div id="reviewFieldsList" class="review-list"></div>
+
+    <div class="review-footer">
+      <button id="btnReviewCancel" class="secondary-action-btn">Cancel</button>
+      <button id="btnReviewConfirmSave" class="primary-btn">Save Selected</button>
+    </div>
   </div>
 
   <script type="module" src="popup.js"></script>

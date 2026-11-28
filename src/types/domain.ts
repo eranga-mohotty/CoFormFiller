@@ -3,6 +3,9 @@
  * Pure TypeScript definitions with zero runtime dependencies.
  */
 
+export type ProfileLayoutMode = 'business' | 'personal' | 'blank';
+export type ProfileTemplateId = 'business' | 'personal-general' | 'personal-au-police-check' | 'blank' | (string & {});
+
 export type FieldCategory =
   | 'general'
   | 'learned'
@@ -13,6 +16,39 @@ export type FieldCategory =
   | 'business'
   | 'web'
   | (string & {});
+
+export type ProfilePiiKey =
+  | 'middleName' | 'dateOfBirth' | 'gender'
+  | 'email' | 'phone' | 'mobile'
+  | 'street' | 'city' | 'state' | 'postalCode' | 'country' | 'residedSince'
+  | 'birthCity' | 'birthState' | 'birthCountry'
+  | 'previousAddresses' | 'identityDocuments' | 'descriptions' | 'faqs';
+
+export interface BirthDetails {
+  country?: string;
+  state?: string;
+  city?: string;
+}
+
+export interface PreviousAddress {
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  fromDate?: string;
+  toDate?: string;
+  isPii?: boolean;
+}
+
+export interface IdentityDocument {
+  docType: string;
+  docNumber: string;
+  issuingAuthority?: string;
+  expiryDate?: string;
+  referenceNumber?: string;
+  isPii?: boolean;
+}
 
 export interface ContactInfo {
   contactName?: string;
@@ -78,6 +114,8 @@ export interface CustomField {
   key: string;
   value: string;
   category?: FieldCategory;
+  isPii?: boolean;
+  placeholder?: string;
   createdAt?: number;
   updatedAt?: number;
 }
@@ -97,12 +135,21 @@ export interface LearnedFieldSaveResult {
 export interface CompanyProfile extends ContactInfo {
   businessName: string;
   tradingName?: string;
+  title?: string;
+  middleName?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  residedSince?: string;
+  birthDetails?: BirthDetails;
   address: Address;
+  previousAddresses?: PreviousAddress[];
+  identityDocuments?: IdentityDocument[];
   services: string[];
   openingHours: BusinessHours;
   descriptions: CompanyDescriptions;
   faqs: FaqItem[];
   customFields: CustomField[];
+  piiSettings?: Partial<Record<ProfilePiiKey, boolean>>;
   business?: { businessName?: string; [key: string]: unknown };
   description?: string;
   [key: string]: unknown;
@@ -113,6 +160,8 @@ export type ProfileData = CompanyProfile;
 export interface Profile {
   id: string;
   name: string;
+  profileType?: ProfileLayoutMode;
+  templateId?: ProfileTemplateId;
   createdAt: number;
   updatedAt: number;
   data: CompanyProfile;

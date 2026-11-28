@@ -5,7 +5,6 @@
 
 import type {
   ExtensionStatusData,
-  Profile,
   ScannedElementEntry,
   FillInstruction,
   ApplyFillsOptions,
@@ -15,6 +14,12 @@ import type {
 import { showToast } from './toast.js';
 import { showVaultUnlockPrompt } from './unlock-modal.js';
 import { setupLearningMode } from './content-learning.js';
+import {
+  fetchActiveProfileSafe,
+  formatFillSummaryToast,
+  resolveAllowDocumentIdsForCapture,
+  runPageCapture
+} from './content-capture.js';
 import {
   ensureFloatingButton,
   setButtonLoading,
@@ -39,27 +44,17 @@ function shouldSkipExecution(): boolean {
   return Boolean(isExt && !window.location.pathname.includes('/test-forms/'));
 }
 
-async function fetchActiveProfileData(): Promise<Profile | null> {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(['smartform_profiles', 'smartform_active_profile_id'], (res) => {
-      const profiles = (res.smartform_profiles || []) as Profile[];
-      const activeId = res.smartform_active_profile_id as string | undefined;
-      resolve(profiles.find((p) => p.id === activeId) || profiles[0] || null);
-    });
-  });
-}
-
 async function runTier2(
   remainingFields: readonly ScannedElementEntry[],
   scannedMap: ReadonlyMap<string, ScannedElementEntry>,
   tier1Count: number,
   settings: StatusSettingsSummary,
   applyFills: (fills: readonly FillInstruction[], map: ReadonlyMap<string, ScannedElementEntry>, options?: ApplyFillsOptions) => number
-): Promise<number> {
-  if (settings.tier2Enabled === false || remainingFields.length === 0) return 0;
+): Promise<{ count: number; withheldPiiCount: number }> {
+  if (settings.tier2Enabled === false || remainingFields.length === 0) return { count: 0, withheldPiiCount: 0 };
   if (!extensionStatus?.hasApiKey) {
     showToast(`⚡ Filled ${tier1Count} fields via Fast Match. (API key needed for remaining ${remainingFields.length})`, 'info', 5000);
-    return 0;
+    return { count: 0, withheldPiiCount: 0 };
   }
 
   setButtonLoading(`AI Reasoning (${remainingFields.length})...`);
@@ -70,10 +65,11 @@ async function runTier2(
     tier1Count,
     url: window.location.href,
     domain: window.location.hostname
-  })) as { success?: boolean; error?: string; fills?: FillInstruction[] } | undefined;
+  })) as { success?: boolean; error?: string; fills?: FillInstruction[]; withheldPiiCount?: number } | undefined;
 
   if (!aiResp?.success) throw new Error(aiResp?.error || 'AI fill failed');
-  return applyFills(aiResp.fills || [], scannedMap, { highlightDuration: settings.highlightDuration || 2500 });
+  const count = applyFills(aiResp.fills || [], scannedMap, { highlightDuration: settings.highlightDuration || 2500 });
+  return { count, withheldPiiCount: aiResp.withheldPiiCount || 0 };
 }
 
 async function executeFillWorkflow(
@@ -89,7 +85,7 @@ async function executeFillWorkflow(
   const scannedMap = new Map<string, ScannedElementEntry>(
     scanned.map((item) => [item.info.uid, item])
   );
-  const profile = await fetchActiveProfileData();
+  const profile = await fetchActiveProfileSafe();
   const profileData = profile?.data;
 
   const match = (extensionStatus?.settings?.tier1Enabled !== false && profileData)
@@ -98,10 +94,11 @@ async function executeFillWorkflow(
 
   const duration = extensionStatus?.settings?.highlightDuration || 2500;
   const tier1Count = inserter.applyFillsToDom(match.matchedFills, scannedMap, { highlightDuration: duration });
-  const tier2Count = await runTier2(match.remainingFields, scannedMap, tier1Count, extensionStatus?.settings || {}, inserter.applyFillsToDom);
+  const tier2 = await runTier2(match.remainingFields, scannedMap, tier1Count, extensionStatus?.settings || {}, inserter.applyFillsToDom);
 
-  const total = tier1Count + tier2Count;
-  showToast(total > 0 ? `✨ SmartForm: Filled ${total} field(s)!` : 'ℹ️ AI found no matching profile information.', total > 0 ? 'success' : 'info', 4000);
+  const total = tier1Count + tier2.count;
+  const toastInfo = formatFillSummaryToast(total, tier2.withheldPiiCount);
+  showToast(toastInfo.message, toastInfo.type, toastInfo.duration);
   if (extensionStatus?.settings?.smartLearningEnabled !== false) {
     setupLearningMode(scanned, scanner.isLearnableField, extensionStatus?.activeProfile?.name);
   }
@@ -167,6 +164,13 @@ function handleRuntimeMessage(
       sendResponse({ count: scanner.scanFormFields(document, { fillOnlyEmptyFields: false }).length });
     });
     return true; // Keep message channel open for async response
+  }
+  if (action === 'CAPTURE_PAGE_FIELDS' || action === 'SMARTFORM_CAPTURE_FIELDS') {
+    void resolveAllowDocumentIdsForCapture()
+      .then((allowDocIds) => runPageCapture(allowDocIds))
+      .then((data) => sendResponse({ success: true, data, ...data }))
+      .catch((err: unknown) => sendResponse({ success: false, error: err instanceof Error ? err.message : String(err) }));
+    return true;
   }
   return false;
 }

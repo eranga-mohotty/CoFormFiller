@@ -5,7 +5,14 @@
 import { STORAGE_KEYS, getStorageBackend } from './storage-base.js';
 import { isVaultEncrypted, isVaultLocked, readDecryptedVaultData, writeEncryptedVaultData } from './storage-vault.js';
 import { generateEmptyProfileTemplate } from './storage-template.js';
-import type { Profile, CompanyProfile, CustomField, LearnedFieldSaveResult } from '../../types/domain.js';
+import type {
+  Profile,
+  CompanyProfile,
+  CustomField,
+  LearnedFieldSaveResult,
+  ProfileLayoutMode,
+  ProfileTemplateId
+} from '../../types/domain.js';
 import type { VaultData } from '../../types/storage.js';
 
 export async function getProfiles(): Promise<Profile[]> {
@@ -66,12 +73,18 @@ export async function getActiveProfile(): Promise<Profile | null> {
   return profiles.find((p) => p.id === activeId) ?? profiles[0] ?? null;
 }
 
-export async function createProfile(name: string = 'New Profile', initialData: Partial<CompanyProfile> = {}): Promise<Profile> {
+export async function createProfile(
+  name: string = 'New Profile',
+  initialData: Partial<CompanyProfile> = {},
+  options?: { templateId?: ProfileTemplateId; profileType?: ProfileLayoutMode }
+): Promise<Profile> {
   const profiles = await getProfiles();
-  const template = generateEmptyProfileTemplate(name);
+  const template = generateEmptyProfileTemplate(name, options?.templateId || 'business');
   const newProfile: Profile = {
     id: 'prof_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7),
-    name: name.trim() || 'Untitled Profile',
+    name: name.trim() || template.name,
+    profileType: options?.profileType ?? template.profileType,
+    templateId: options?.templateId ?? template.templateId,
     createdAt: Date.now(),
     updatedAt: Date.now(),
     data: { ...template.data, ...initialData }

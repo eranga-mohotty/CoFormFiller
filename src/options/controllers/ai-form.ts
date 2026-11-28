@@ -50,7 +50,8 @@ export function getAiFormSettings(): Partial<AppSettings> {
     timeoutSeconds: safeTimeout,
     timeoutMs: safeTimeout * 1000,
     temperature: tempSlider ? parseFloat(tempSlider.value) : 0.1,
-    customPromptInstructions: $<HTMLTextAreaElement>('customPromptInstructions')?.value.trim() || ''
+    customPromptInstructions: $<HTMLTextAreaElement>('customPromptInstructions')?.value.trim() || '',
+    allowPiiToCloudAi: $<HTMLInputElement>('aiAllowPiiCloud')?.checked ?? false
   };
 }
 
@@ -84,4 +85,6 @@ export function populateAiForm(s: Partial<AppSettings>): void {
     if (display) display.textContent = slider.value;
   }
   setVal('customPromptInstructions', s.customPromptInstructions);
+  const piiCheck = $<HTMLInputElement>('aiAllowPiiCloud');
+  if (piiCheck) piiCheck.checked = Boolean(s.allowPiiToCloudAi);
 }

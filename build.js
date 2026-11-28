@@ -21,6 +21,7 @@ const ENTRY_DEFINITIONS = [
   'src/content/inserter',
   'src/engine/scanner',
   'src/engine/pattern-matcher',
+  'src/engine/field-capture',
   'src/popup/popup',
   'src/options/options'
 ];

@@ -5,7 +5,11 @@
 
 import type { StatusProfileSummary } from '../types/messages.js';
 
+export const NEW_PROFILE_SENTINEL = '__NEW_PROFILE__';
+
 export interface PopupElements {
+  readonly mainView: HTMLElement | null;
+  readonly reviewView: HTMLElement | null;
   readonly profileSelect: HTMLSelectElement;
   readonly noProfilesNotice: HTMLElement;
   readonly apiStatusIndicator: HTMLElement;
@@ -13,6 +17,20 @@ export interface PopupElements {
   readonly fieldsCountBadge: HTMLElement;
   readonly btnFillPage: HTMLButtonElement;
   readonly btnFillText: HTMLElement;
+  readonly btnDirectSave: HTMLButtonElement | null;
+  readonly btnReviewSave: HTMLButtonElement | null;
+  readonly popupActionNotice: HTMLElement | null;
+  readonly inlineNewProfileBox: HTMLElement | null;
+  readonly inlineNewProfileName: HTMLInputElement | null;
+  readonly inlineNewProfileTemplate: HTMLSelectElement | null;
+  readonly btnConfirmInlineProfile: HTMLButtonElement | null;
+  readonly btnCancelInlineProfile: HTMLButtonElement | null;
+  readonly reviewTargetLabel: HTMLElement | null;
+  readonly reviewDocIdNotice: HTMLElement | null;
+  readonly reviewFieldsList: HTMLElement | null;
+  readonly btnReviewBack: HTMLButtonElement | null;
+  readonly btnReviewCancel: HTMLButtonElement | null;
+  readonly btnReviewConfirmSave: HTMLButtonElement | null;
   readonly btnOpenOptions: HTMLButtonElement;
   readonly btnManageProfiles: HTMLElement | null;
   readonly btnOpenDocs: HTMLElement | null;
@@ -25,23 +43,40 @@ export interface PopupElements {
 }
 
 export function getPopupElements(): PopupElements {
+  const byId = (id: string) => document.getElementById(id);
   return {
-    profileSelect: document.getElementById('profileSelect') as HTMLSelectElement,
-    noProfilesNotice: document.getElementById('noProfilesNotice') as HTMLElement,
-    apiStatusIndicator: document.getElementById('apiStatusIndicator') as HTMLElement,
-    apiStatusText: document.getElementById('apiStatusText') as HTMLElement,
-    fieldsCountBadge: document.getElementById('fieldsCountBadge') as HTMLElement,
-    btnFillPage: document.getElementById('btnFillPage') as HTMLButtonElement,
-    btnFillText: document.getElementById('btnFillText') as HTMLElement,
-    btnOpenOptions: document.getElementById('btnOpenOptions') as HTMLButtonElement,
-    btnManageProfiles: document.getElementById('btnManageProfiles'),
-    btnOpenDocs: document.getElementById('btnOpenDocs'),
-    linkSetupProfile: document.getElementById('linkSetupProfile'),
-    btnPopupLockVault: document.getElementById('btnPopupLockVault') as HTMLButtonElement | null,
-    popupVaultLockedCard: document.getElementById('popupVaultLockedCard'),
-    popupVaultPinInput: document.getElementById('popupVaultPinInput') as HTMLInputElement | null,
-    btnPopupUnlock: document.getElementById('btnPopupUnlock') as HTMLButtonElement | null,
-    popupVaultError: document.getElementById('popupVaultError')
+    mainView: byId('popupMainView'),
+    reviewView: byId('popupReviewView'),
+    profileSelect: byId('profileSelect') as HTMLSelectElement,
+    noProfilesNotice: byId('noProfilesNotice') as HTMLElement,
+    apiStatusIndicator: byId('apiStatusIndicator') as HTMLElement,
+    apiStatusText: byId('apiStatusText') as HTMLElement,
+    fieldsCountBadge: byId('fieldsCountBadge') as HTMLElement,
+    btnFillPage: byId('btnFillPage') as HTMLButtonElement,
+    btnFillText: byId('btnFillText') as HTMLElement,
+    btnDirectSave: byId('btnDirectSave') as HTMLButtonElement | null,
+    btnReviewSave: byId('btnReviewSave') as HTMLButtonElement | null,
+    popupActionNotice: byId('popupActionNotice'),
+    inlineNewProfileBox: byId('inlineNewProfileBox'),
+    inlineNewProfileName: byId('inlineNewProfileName') as HTMLInputElement | null,
+    inlineNewProfileTemplate: byId('inlineNewProfileTemplate') as HTMLSelectElement | null,
+    btnConfirmInlineProfile: byId('btnConfirmInlineProfile') as HTMLButtonElement | null,
+    btnCancelInlineProfile: byId('btnCancelInlineProfile') as HTMLButtonElement | null,
+    reviewTargetLabel: byId('reviewTargetLabel'),
+    reviewDocIdNotice: byId('reviewDocIdNotice'),
+    reviewFieldsList: byId('reviewFieldsList'),
+    btnReviewBack: byId('btnReviewBack') as HTMLButtonElement | null,
+    btnReviewCancel: byId('btnReviewCancel') as HTMLButtonElement | null,
+    btnReviewConfirmSave: byId('btnReviewConfirmSave') as HTMLButtonElement | null,
+    btnOpenOptions: byId('btnOpenOptions') as HTMLButtonElement,
+    btnManageProfiles: byId('btnManageProfiles'),
+    btnOpenDocs: byId('btnOpenDocs'),
+    linkSetupProfile: byId('linkSetupProfile'),
+    btnPopupLockVault: byId('btnPopupLockVault') as HTMLButtonElement | null,
+    popupVaultLockedCard: byId('popupVaultLockedCard'),
+    popupVaultPinInput: byId('popupVaultPinInput') as HTMLInputElement | null,
+    btnPopupUnlock: byId('btnPopupUnlock') as HTMLButtonElement | null,
+    popupVaultError: byId('popupVaultError')
   };
 }
 
@@ -51,6 +86,8 @@ export function updateVaultLockUi(els: PopupElements, isEncrypted: boolean, isLo
   els.btnPopupLockVault?.classList.toggle('hidden', !isEncrypted || locked);
   els.profileSelect.disabled = locked;
   els.btnFillPage.disabled = locked;
+  if (els.btnDirectSave) els.btnDirectSave.disabled = locked;
+  if (els.btnReviewSave) els.btnReviewSave.disabled = locked;
   els.btnFillText.textContent = locked ? '🔒 Unlock to Fill' : 'Fill Form on Page';
 }
 
@@ -77,6 +114,13 @@ export function renderProfileOptions(
     els.profileSelect.appendChild(opt);
     if (!isLocked) els.noProfilesNotice.classList.remove('hidden');
   }
+
+  if (!isLocked) {
+    const newOpt = document.createElement('option');
+    newOpt.value = NEW_PROFILE_SENTINEL;
+    newOpt.textContent = '➕ + Make New Profile...';
+    els.profileSelect.appendChild(newOpt);
+  }
 }
 
 export function renderApiStatus(
@@ -100,16 +144,27 @@ export function renderApiStatus(
 
 export function setVaultErrorMessage(els: PopupElements, message?: string): void {
   if (!els.popupVaultError) return;
-  if (message) {
-    els.popupVaultError.textContent = message;
-    els.popupVaultError.classList.remove('hidden');
-  } else {
-    els.popupVaultError.textContent = '';
-    els.popupVaultError.classList.add('hidden');
-  }
+  els.popupVaultError.textContent = message || '';
+  els.popupVaultError.classList.toggle('hidden', !message);
 }
 
 export function setServiceOfflineUi(els: PopupElements): void {
   els.apiStatusIndicator.className = 'status-indicator missing';
   els.apiStatusText.textContent = 'Service Offline';
+}
+
+export function showPopupNotice(
+  els: PopupElements,
+  message: string,
+  variant: 'info' | 'success' | 'warning' | 'error' = 'info'
+): void {
+  if (!els.popupActionNotice) return;
+  els.popupActionNotice.textContent = message;
+  els.popupActionNotice.className = message ? `action-notice ${variant}` : 'action-notice hidden';
+}
+
+export function setReviewViewVisible(els: PopupElements, visible: boolean): void {
+  els.mainView?.classList.toggle('hidden', visible);
+  els.reviewView?.classList.toggle('hidden', !visible);
+  document.body?.classList.toggle('review-mode', visible);
 }

@@ -7,8 +7,17 @@ import type {
   ExtensionStatusData,
   MessageResponse,
   VaultOperationResponseData,
-  SwitchProfileResponseData
+  SwitchProfileResponseData,
+  CreateProfileResponseData
 } from '../types/messages.js';
+import type { ProfileTemplateId } from '../types/domain.js';
+import type {
+  CapturePageResponseData,
+  PreviewCapturedFieldsPayload,
+  PreviewCapturedFieldsResponseData,
+  SaveCapturedFieldsPayload,
+  SaveCapturedFieldsResponseData
+} from '../types/capture.js';
 
 export async function getExtensionStatus(): Promise<ExtensionStatusData> {
   const res = (await chrome.runtime.sendMessage({
@@ -91,4 +100,60 @@ export function openOptionsTab(): void {
 
 export function openTestFormsTab(): void {
   chrome.tabs.create({ url: chrome.runtime.getURL('test-forms/business-directory-form.html') });
+}
+
+export async function createProfileFromTemplate(
+  name: string,
+  templateId: ProfileTemplateId
+): Promise<MessageResponse<CreateProfileResponseData>> {
+  return (await chrome.runtime.sendMessage({
+    action: 'CREATE_PROFILE',
+    payload: { name, templateId }
+  })) as MessageResponse<CreateProfileResponseData>;
+}
+
+export async function captureActiveTabFields(): Promise<CapturePageResponseData> {
+  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const tabId = activeTab?.id;
+  if (tabId === undefined) throw new Error('No active browser tab found.');
+
+  return new Promise((resolve, reject) => {
+    chrome.tabs.sendMessage(
+      tabId,
+      { action: 'CAPTURE_PAGE_FIELDS', type: 'SMARTFORM_CAPTURE_FIELDS' },
+      (res: (MessageResponse<CapturePageResponseData> & Partial<CapturePageResponseData>) | undefined) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message || 'Cannot access page fields.'));
+          return;
+        }
+        if (!res?.success) {
+          reject(new Error(res?.error || 'Could not scan page form fields.'));
+          return;
+        }
+        resolve(res.data ?? {
+          items: res.items ?? [],
+          blockedDocumentIdsCount: res.blockedDocumentIdsCount ?? 0,
+          strictlyBlockedCount: res.strictlyBlockedCount ?? 0
+        });
+      }
+    );
+  });
+}
+
+export async function previewCapturedFields(
+  payload: PreviewCapturedFieldsPayload
+): Promise<MessageResponse<PreviewCapturedFieldsResponseData>> {
+  return (await chrome.runtime.sendMessage({
+    action: 'PREVIEW_CAPTURED_FIELDS',
+    payload
+  })) as MessageResponse<PreviewCapturedFieldsResponseData>;
+}
+
+export async function saveCapturedFields(
+  payload: SaveCapturedFieldsPayload
+): Promise<MessageResponse<SaveCapturedFieldsResponseData>> {
+  return (await chrome.runtime.sendMessage({
+    action: 'SAVE_CAPTURED_FIELDS',
+    payload
+  })) as MessageResponse<SaveCapturedFieldsResponseData>;
 }

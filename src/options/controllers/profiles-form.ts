@@ -3,7 +3,17 @@
  */
 
 import { $ } from './common.js';
-import type { Profile, CompanyProfile, BusinessHours, DailyHours, FaqItem, CustomField } from '../../types/domain.js';
+import { collectPersonalAndPiiData, populatePersonalAndPiiInputs } from './profiles-personal.js';
+import type {
+  Profile,
+  CompanyProfile,
+  BusinessHours,
+  DailyHours,
+  FaqItem,
+  CustomField,
+  PreviousAddress,
+  IdentityDocument
+} from '../../types/domain.js';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const FULL_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
@@ -61,6 +71,7 @@ export function populateProfileInputs(profile: Profile | null): void {
   const shortCount = $('shortCharCount');
   if (shortCount) shortCount.textContent = `${desc.short?.length || 0} chars`;
   setVal('profDescFull', desc.full || (typeof d.description === 'string' ? d.description : ''));
+  populatePersonalAndPiiInputs(profile);
 }
 
 function collectOpeningHours(): BusinessHours {
@@ -95,11 +106,15 @@ function collectOpeningHours(): BusinessHours {
 export function collectProfileFormData(
   currentServices: string[],
   currentFaqs: FaqItem[],
-  currentCustomFields: CustomField[]
+  currentCustomFields: CustomField[],
+  previousAddresses: PreviousAddress[] = [],
+  identityDocuments: IdentityDocument[] = []
 ): CompanyProfile {
   const getVal = (id: string) => ($<HTMLInputElement | HTMLTextAreaElement>(id)?.value || '').trim();
+  const personal = collectPersonalAndPiiData();
 
   return {
+    ...personal,
     businessName: getVal('profBusinessName'),
     tradingName: getVal('profTradingName'),
     website: getVal('profWebsite'),
@@ -116,6 +131,8 @@ export function collectProfileFormData(
       postalCode: getVal('profPostalCode'),
       country: getVal('profCountry')
     },
+    previousAddresses: previousAddresses.filter((a) => a.street.trim() || a.city.trim() || a.postalCode.trim()),
+    identityDocuments: identityDocuments.filter((d) => d.docType.trim() || d.docNumber.trim()),
     services: currentServices,
     openingHours: collectOpeningHours(),
     descriptions: {

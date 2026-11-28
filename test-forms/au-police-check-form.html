@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Australian National Police Check — Test Form</title>
+  <link rel="stylesheet" href="../src/content/content.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 36px 20px;
+    }
+    .card {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 32px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+    h1 { font-size: 22px; margin-bottom: 6px; color: #0f172a; }
+    .subtitle { font-size: 13.5px; color: #475569; margin-bottom: 24px; }
+    h2 { font-size: 15px; color: #1e293b; margin: 22px 0 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .form-group { margin-bottom: 14px; }
+    label.title { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+    input[type="text"], input[type="email"], input[type="tel"], input[type="date"], select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13.5px;
+    }
+    .radio-row, .checkbox-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 4px; }
+    .inline-opt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+    .btn {
+      margin-top: 18px; background: #2563eb; color: #ffffff; padding: 11px 24px;
+      border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Australian National Police Check (Test Form)</h1>
+    <p class="subtitle">Manual test fixture for Personal Profiles, AU Police Check template, Capture-to-Profile, and PII filtering.</p>
+
+    <form id="auPoliceCheckForm">
+      <h2>1. Personal &amp; Identity Details</h2>
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="title" for="ap_title">Title</label>
+          <select id="ap_title" name="title">
+            <option value="">Select title...</option>
+            <option value="mr">Mr</option>
+            <option value="ms">Ms</option>
+            <option value="mrs">Mrs</option>
+            <option value="dr">Dr</option>
+            <option value="mx">Mx</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_first_name">First / Given Name *</label>
+          <input type="text" id="ap_first_name" name="first_name" required>
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_middle_name">Middle Name(s)</label>
+          <input type="text" id="ap_middle_name" name="middle_name">
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="title" for="ap_last_name">Last / Family Name *</label>
+          <input type="text" id="ap_last_name" name="last_name" required>
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_dob">Date of Birth *</label>
+          <input type="text" id="ap_dob" name="date_of_birth" placeholder="DD/MM/YYYY">
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_gender">Gender</label>
+          <select id="ap_gender" name="gender">
+            <option value="">Select gender...</option>
+            <option value="M">Male</option>
+            <option value="F">Female</option>
+            <option value="X">Non-binary / Other</option>
+          </select>
+        </div>
+      </div>
+
+      <h2>2. Place of Birth &amp; Contact</h2>
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="title" for="ap_birth_country">Country of Birth</label>
+          <input type="text" id="ap_birth_country" name="birth_country">
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_birth_state">State of Birth</label>
+          <input type="text" id="ap_birth_state" name="birth_state">
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_birth_city">City / Town of Birth</label>
+          <input type="text" id="ap_birth_city" name="birth_city">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="title" for="ap_email">Email Address *</label>
+          <input type="email" id="ap_email" name="email" required>
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_mobile">Mobile Phone *</label>
+          <input type="tel" id="ap_mobile" name="mobile" required>
+        </div>
+      </div>
+
+      <h2>3. Current Residential Address</h2>
+      <div class="form-group">
+        <label class="title" for="ap_street">Street Address *</label>
+        <input type="text" id="ap_street" name="street_address" required>
+      </div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="title" for="ap_suburb">Suburb / City *</label>
+          <input type="text" id="ap_suburb" name="suburb" required>
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_state">State / Territory *</label>
+          <select id="ap_state" name="state" required>
+            <option value="">Select state...</option>
+            <option value="1">New South Wales</option>
+            <option value="2">Victoria</option>
+            <option value="3">Queensland</option>
+            <option value="4">Western Australia</option>
+            <option value="5">South Australia</option>
+            <option value="6">Tasmania</option>
+            <option value="7">Australian Capital Territory</option>
+            <option value="8">Northern Territory</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_postcode">Postcode *</label>
+          <input type="text" id="ap_postcode" name="postcode" required>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="title" for="ap_country">Country</label>
+          <input type="text" id="ap_country" name="country">
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_resided_since">Resided Since</label>
+          <input type="text" id="ap_resided_since" name="resided_since" placeholder="MM/YYYY">
+        </div>
+      </div>
+
+      <h2>4. Check Purpose &amp; Identity Documents (100-Point ID)</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="title" for="ap_purpose">Purpose of Check</label>
+          <input type="text" id="ap_purpose" name="purpose_of_check" placeholder="e.g. Employment">
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_occupation">Occupation / Role</label>
+          <input type="text" id="ap_occupation" name="occupation">
+        </div>
+      </div>
+
+      <fieldset class="form-group" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+        <legend style="font-weight: 600; font-size: 13px; padding: 0 6px;">Citizenship / Visa Status</legend>
+        <div class="radio-row">
+          <label class="inline-opt"><input type="radio" name="citizenship_status" value="citizen"> Australian Citizen</label>
+          <label class="inline-opt"><input type="radio" name="citizenship_status" value="pr"> Permanent Resident</label>
+          <label class="inline-opt"><input type="radio" name="citizenship_status" value="visa"> Temporary Visa Holder</label>
+        </div>
+      </fieldset>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="title" for="ap_dl">Driver's Licence Number</label>
+          <input type="text" id="ap_dl" name="drivers_licence_number">
+        </div>
+        <div class="form-group">
+          <label class="title" for="ap_medicare">Medicare Number</label>
+          <input type="text" id="ap_medicare" name="medicare_number">
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <label class="inline-opt"><input type="checkbox" id="ap_urgent" name="urgent_processing"> Request Express Processing</label>
+        <label class="inline-opt"><input type="checkbox" id="ap_shipping_same" name="shipping_same"> Shipping Address Same as Residential</label>
+        <label class="inline-opt"><input type="checkbox" id="ap_terms" name="agree_terms"> I agree to the Terms &amp; Privacy Notice</label>
+      </div>
+
+      <div class="form-group" style="margin-top: 14px;">
+        <label class="title" for="ap_pin">Payment Security PIN (Must always stay blocked)</label>
+        <input type="text" id="ap_pin" name="payment_pin" placeholder="1234">
+      </div>
+
+      <button type="submit" class="btn">Submit Application (Test Only)</button>
+    </form>
+  </div>
+  <script src="test-form-handler.js"></script>
+</body>
+</html>

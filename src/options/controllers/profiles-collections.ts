@@ -77,6 +77,24 @@ export function renderFaqs(container: HTMLElement, faqs: FaqItem[], onUpdate?: (
   });
 }
 
+function createPiiBadgeButton(cf: CustomField, onUpdate?: () => void): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  const sync = () => {
+    const active = Boolean(cf.isPii);
+    btn.className = active ? 'pii-toggle-pill active advanced-only' : 'pii-toggle-pill advanced-only';
+    btn.textContent = active ? '🔒 PII' : 'PII';
+  };
+  sync();
+  btn.title = 'When active, Cloud AI will not receive this field unless Allow PII is enabled';
+  btn.addEventListener('click', () => {
+    cf.isPii = !cf.isPii;
+    sync();
+    if (onUpdate) onUpdate();
+  });
+  return btn;
+}
+
 function createCustomFieldCard(
   cf: CustomField,
   index: number,
@@ -102,18 +120,18 @@ function createCustomFieldCard(
   kInput.type = 'text';
   kInput.className = 'text-input cf-key-input';
   kInput.value = cf.key || '';
-  kInput.placeholder = 'e.g. License Number, Established Year';
+  kInput.placeholder = 'e.g. License Number, Purpose of Check';
   kInput.addEventListener('input', () => { cf.key = kInput.value; if (onUpdate) onUpdate(); });
 
   const vInput = document.createElement('input');
   vInput.type = 'text';
   vInput.className = 'text-input cf-val-input';
   vInput.value = cf.value || '';
-  vInput.placeholder = 'e.g. LIC-12345';
+  vInput.placeholder = cf.placeholder || 'e.g. LIC-12345';
   vInput.addEventListener('input', () => { cf.value = vInput.value; if (onUpdate) onUpdate(); });
 
   grid.append(createInputGroup('Attribute / Key Name', kInput), createInputGroup('Value', vInput));
-  card.append(removeBtn, grid);
+  card.append(removeBtn, createPiiBadgeButton(cf, onUpdate), grid);
   return card;
 }
 

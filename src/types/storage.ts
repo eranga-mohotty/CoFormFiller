@@ -41,6 +41,8 @@ export interface AppSettings {
   highlightDuration: number;
   smartLearningEnabled: boolean;
   debugLogging: boolean;
+  allowPiiToCloudAi: boolean;
+  allowDocumentIdsWithoutVault: boolean;
 }
 
 export type SensitiveSettingsKey = 'geminiApiKey' | 'openaiApiKey' | 'claudeApiKey' | 'customHeaders';
