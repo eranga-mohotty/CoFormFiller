@@ -59,24 +59,33 @@ CoFormFiller connects directly from your browser to your chosen AI engine withou
 
 ## Quickstart: Installing in Chrome / Chromium / Brave
 
+### Option 1: Install from GitHub Releases (Recommended)
+
+1. **Download the extension bundle**:
+   - Visit the [Latest Release](https://github.com/eranga-mohotty/CoFormFiller/releases/latest) page (note: GitHub `/releases/latest` points to stable releases; pre-releases such as alpha/beta builds are listed on the main [Releases](https://github.com/eranga-mohotty/CoFormFiller/releases) page).
+   - Download `smartform-ai-extension.zip` from the release **Assets** section.
+2. **Extract the archive**:
+   - Unzip `smartform-ai-extension.zip` into a permanent folder on your computer (the folder that contains `manifest.json`). Keep this folder in place—Chrome runs unpacked extensions directly from it.
+3. Open your browser and navigate to:
+   ```
+   chrome://extensions
+   ```
+4. Enable **Developer mode** (toggle switch in the top right corner).
+5. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
+6. The **CoFormFiller** extension icon will now appear in your browser toolbar!
+
+> **Updating later:** Download the new `smartform-ai-extension.zip`, extract it over the same folder, then click the reload (`↻`) icon on the **CoFormFiller** card in `chrome://extensions`.
+
+### Option 2: Build from Source (Developers)
+
 1. **Install dependencies and build the extension bundle**:
    ```bash
-   cd smartform-ai-extension
+   cd CoFormFiller
    npm install
    npm run build
    ```
    This compiles all TypeScript modules via `esbuild` and populates the `dist/` distribution folder.
-2. Open your browser and navigate to:
-   ```
-   chrome://extensions
-   ```
-3. Enable **Developer mode** (toggle switch in the top right corner).
-4. Click the **Load unpacked** button.
-5. Select the **`dist/`** directory:
-   ```
-   ./smartform-ai-extension/dist
-   ```
-6. The **CoFormFiller** extension icon will now appear in your browser toolbar!
+2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `./CoFormFiller/dist`.
 
 ---
 
