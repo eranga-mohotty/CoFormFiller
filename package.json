@@ -1,7 +1,7 @@
 {
-  "name": "smartform-ai-extension",
-  "version": "1.0.0",
-  "description": "SmartForm AI - Intelligent Form Filling Agent (Manifest V3)",
+  "name": "coformfiller",
+  "version": "0.1.0-alpha.0",
+  "description": "CoFormFiller - Intelligent Form Filling Agent (Manifest V3)",
   "directories": {
     "test": "test"
   },
@@ -17,7 +17,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "devDependencies": {
     "@types/chrome": "^0.3.7",

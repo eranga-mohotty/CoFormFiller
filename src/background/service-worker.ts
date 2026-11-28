@@ -29,7 +29,7 @@ function isVaultAction(message: unknown): boolean {
 export async function setActionBadge(
   text: string,
   color: string = BADGE_COLOR_DEFAULT,
-  title: string = 'SmartForm AI',
+  title: string = 'CoFormFiller',
   tabId?: number
 ): Promise<void> {
   if (typeof chrome === 'undefined' || !chrome.action) return;
@@ -52,10 +52,10 @@ export async function updateActionBadge(tabId?: number): Promise<void> {
   try {
     const encrypted = await isVaultEncrypted();
     if (encrypted && (await isVaultLocked())) {
-      await setActionBadge('🔒', BADGE_COLOR_LOCKED, 'SmartForm AI (Vault Locked)', tabId);
+      await setActionBadge('🔒', BADGE_COLOR_LOCKED, 'CoFormFiller (Vault Locked)', tabId);
       return;
     }
-    await setActionBadge('', BADGE_COLOR_DEFAULT, 'SmartForm AI', tabId);
+    await setActionBadge('', BADGE_COLOR_DEFAULT, 'CoFormFiller', tabId);
   } catch (err) {
     console.warn('SmartForm AI: Failed to update action badge state:', err);
   }

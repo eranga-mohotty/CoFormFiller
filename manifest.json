@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SmartForm AI - Intelligent Form Filling Agent",
-  "version": "1.0.0",
-  "description": "Autonomous AI-powered form filler. Intelligently fills complex directories, quotes, business hours, descriptions, and checkboxes with Google Gemini AI.",
+  "name": "CoFormFiller",
+  "version": "0.1.0",
+  "description": "Hybrid AI web form filler & capture extension supporting Gemini, local Ollama, OpenAI & Claude.",
   "permissions": [
     "storage",
     "activeTab",
@@ -19,7 +19,7 @@
       "48": "src/icons/icon48.png",
       "128": "src/icons/icon128.png"
     },
-    "default_title": "SmartForm AI"
+    "default_title": "CoFormFiller"
   },
   "options_ui": {
     "page": "src/options/options.html",

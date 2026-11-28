@@ -13,7 +13,7 @@ function createModalHeader(onClose: () => void): HTMLDivElement {
 
   const title = document.createElement('span');
   title.className = 'smartform-unlock-title';
-  title.textContent = '🔒 SmartForm AI Vault is Locked';
+  title.textContent = '🔒 CoFormFiller Vault is Locked';
 
   const closeBtn = document.createElement('button');
   closeBtn.className = 'smartform-unlock-close';

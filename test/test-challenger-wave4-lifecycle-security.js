@@ -301,7 +301,7 @@ async function runTestSuite() {
   );
   reportTest(
     'Unencrypted vault sets default extension title',
-    badgeState.title === 'SmartForm AI'
+    badgeState.title === 'CoFormFiller'
   );
 
   // 2.2 Encrypted and Locked vault state -> badge is '🔒', red '#E53E3E'
@@ -322,8 +322,8 @@ async function runTestSuite() {
     badgeState.color === '#E53E3E'
   );
   reportTest(
-    'Locked vault sets descriptive title "SmartForm AI (Vault Locked)"',
-    badgeState.title === 'SmartForm AI (Vault Locked)'
+    'Locked vault sets descriptive title "CoFormFiller (Vault Locked)"',
+    badgeState.title === 'CoFormFiller (Vault Locked)'
   );
 
   // 2.3 Encrypted and Unlocked vault state -> badge is cleared
@@ -338,7 +338,7 @@ async function runTestSuite() {
   );
   reportTest(
     'Unlocked vault restores default extension title',
-    badgeState.title === 'SmartForm AI'
+    badgeState.title === 'CoFormFiller'
   );
 
   // 2.4 Vault message routing reactively triggers updateActionBadge()

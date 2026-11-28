@@ -1,6 +1,6 @@
-# SmartForm AI - Intelligent Form Filling Agent (Manifest V3)
+# CoFormFiller - Intelligent Form Filling Agent (Manifest V3)
 
-SmartForm AI is a next-generation, schema-agnostic Chrome Extension that automates web form filling using a **Hybrid Two-Tier Engine**:
+CoFormFiller (formerly SmartForm AI) is a next-generation, schema-agnostic Chrome Extension that automates web form filling using a **Hybrid Two-Tier Engine**:
 
 - **Tier 1 (Fast Pattern Matching)**: Instantly matches standard contact/address fields, personal identity fields (`title`, `middleName`, `dateOfBirth`, `gender`, birth details), and normalized `customFields` / `identityDocuments` locally with zero latency and zero API cost.
 - **Tier 2 (Pluggable Multi-Provider AI Reasoning)**: Intelligently handles complex form architectures:
@@ -14,7 +14,7 @@ SmartForm AI is a next-generation, schema-agnostic Chrome Extension that automat
 
 ## Supported AI Providers & Models
 
-SmartForm AI connects directly from your browser to your chosen AI engine without third-party middleman servers:
+CoFormFiller connects directly from your browser to your chosen AI engine without third-party middleman servers:
 
 1. **Google Gemini (Official REST API)**:
    - Ultra-fast non-streaming default: `gemini-3.1-flash-lite`.
@@ -76,7 +76,7 @@ SmartForm AI connects directly from your browser to your chosen AI engine withou
    ```
    ./smartform-ai-extension/dist
    ```
-6. The **SmartForm AI** extension icon will now appear in your browser toolbar!
+6. The **CoFormFiller** extension icon will now appear in your browser toolbar!
 
 ---
 
