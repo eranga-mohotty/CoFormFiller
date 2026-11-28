@@ -2,7 +2,7 @@
 
 SmartForm AI is a next-generation, schema-agnostic Chrome Extension that automates web form filling using a **Hybrid Two-Tier Engine**:
 
-- **Tier 1 (Fast Pattern Matching)**: Instantly matches obvious fields (Email, Phone, Name, Suburb) with zero latency and zero API cost.
+- **Tier 1 (Fast Pattern Matching)**: Instantly matches standard contact/address fields, personal identity fields (`title`, `middleName`, `dateOfBirth`, `gender`, birth details), and normalized `customFields` / `identityDocuments` locally with zero latency and zero API cost.
 - **Tier 2 (Pluggable Multi-Provider AI Reasoning)**: Intelligently handles complex form architectures:
   - Adapting business descriptions to field character limits (`maxLength`).
   - Mapping operating and trading hours to diverse UI controls (dropdown pairs, time pickers, 24/7 radios).
@@ -44,7 +44,10 @@ SmartForm AI connects directly from your browser to your chosen AI engine withou
 - **100% Publishable & Privacy-First**: Starts completely clean upon installation. Zero hardcoded personal data. All profile facts, model configurations, and API keys reside strictly inside your browser's local storage (`chrome.storage.local`).
 - **Localhost Calling Support**: Chrome Extension service worker communicates with `http://localhost:11434` or `http://localhost:1234` out of the box with zero CORS issues.
 - **Strict Fill Whitelist & Deduplication**: Irrespective of the provider or model used, every single suggested field fill must pass strict client-side DOM UID whitelisting, duplicate prevention, and maximum character length capping (5,000 chars) before any DOM mutation occurs.
-- **Schema-Agnostic Multi-Profile Knowledge Base**: Create and switch between multiple profiles. Profiles support structured business information, services tags, day-by-day operating hours, FAQs, and arbitrary custom key-value pairs.
+- **Schema-Agnostic Multi-Profile Knowledge Base & Templates**: Create and switch between multiple profiles using 4 zero-PII starter templates (**Business Profile**, **Personal Profile**, **Personal — AU Police Check**, and **Blank / Custom Profile**) across adaptive `business`, `personal`, and `blank` editor layouts, including repeatable Previous Address History and Identity Document cards.
+- **Explicit Manual Form Capture (`Direct Save` & `Review & Save`)**: Capture manually filled form values straight from the toolbar popup into the active profile, another profile, or a new inline profile. Preserves human-readable `<select>` and radio labels, captures checkboxes as boolean/label pairs, normalizes email comparisons, lets you resolve conflicts in Review mode, and enforces Vault gating on Document IDs (overridable in Advanced Preferences).
+- **Cloud vs. Local PII Privacy Guard**: Mark fields or sections as PII (Personal profiles default sensitive identity/contact/address details to PII). **Allow sending PII to Cloud AI** defaults to **OFF**, withholding PII-marked data from cloud/external APIs while keeping Tier 1 and local `localhost` models (Ollama, LM Studio) fully functional on-device.
+- **Word-Boundary Security Rules**: Passwords, PINs (without false positives on words like "shipping" or "opinion"), CVVs, cards, bank accounts, and OTPs remain strictly blocked from filling, learning, and form capture.
 - **Full Configuration Replacement & Swapping**: Ingests JSON files (including legacy extension export formats) and replaces all configurations cleanly, enabling seamless profile swapping.
 - **On-Page Floating Action Button**: A subtle, dockable `✨ AI Fill` button appears on pages with detected forms for 1-click execution.
 - **Framework-Aware Event Inserter**: Overrides native prototype property setters and dispatches `input`, `change`, and `blur` events so React, Vue, Angular, and modern single-page apps accept form values immediately.
@@ -112,18 +115,21 @@ smartform-ai-extension/
 ├── README.md                      # Documentation & instructions
 ├── dist/                          # Compiled, loadable extension package (gitignored)
 ├── src/                           # 100% Strict TypeScript source files
-│   ├── types/                     # Centralized domain, storage, engine & message types
-│   │   ├── domain.ts              # Profile, business hours, FAQ & learned field models
+│   ├── types/                     # Centralized domain, storage, capture, engine & message types
+│   │   ├── domain.ts              # Profile, layout modes, personal/business models & guards
 │   │   ├── storage.ts             # Storage schemas, vault status, export payloads
+│   │   ├── capture.ts             # Form capture, sensitivity & conflict preview contracts
 │   │   ├── messages.ts            # ExtensionMessage discriminated unions & response envelopes
 │   │   ├── engine.ts              # Field analysis, match result & AI provider options
 │   │   └── index.ts               # Unified type exports barrel
 │   ├── background/
 │   │   ├── service-worker.ts      # MV3 service worker lifecycle & alarm scheduler
 │   │   ├── message-handlers.ts    # Dual-action dispatch & message routing
+│   │   ├── capture-handlers.ts    # Profile creation, capture preview & save handlers
 │   │   └── vault-handlers.ts      # Vault state machine, PIN authentication, badge updates
 │   ├── content/
 │   │   ├── content.ts             # In-page orchestrator & message listener
+│   │   ├── content-capture.ts     # Page capture & combined PII toast formatting
 │   │   ├── content.css            # Floating button styling & highlight animations
 │   │   ├── inserter.ts            # Framework-aware DOM property setter & event dispatcher
 │   │   ├── inserter-normalization.ts # Select option matching & combobox normalizers
@@ -133,10 +139,12 @@ smartform-ai-extension/
 │   │   └── learning-card.ts       # Smart Learning Mode prompt card
 │   ├── engine/
 │   │   ├── scanner.ts             # DOM field extractor (tags, types, labels, limits)
-│   │   ├── scanner-rules.ts       # Security filters (blocks passwords, OTPs, captchas)
-│   │   ├── pattern-matcher.ts     # Tier 1: Fast regex heuristic matcher (0 latency/tokens)
+│   │   ├── scanner-rules.ts       # Security & document-ID sensitivity classifiers
+│   │   ├── field-capture.ts       # Manual form capture across inputs, selects, radios, checkboxes
+│   │   ├── pattern-matcher.ts     # Tier 1: Fast local heuristic & custom-field matcher
 │   │   ├── ai-agent.ts            # Tier 2: Multi-provider reasoning orchestrator
-│   │   └── ai/                    # Pluggable AI transports & payload builders
+│   │   └── ai/                    # Pluggable AI transports, PII filter & payload builders
+│   │       ├── pii-filter.ts      # Empty-field stripping & Cloud vs. Local PII filter
 │   │       ├── prompt-builder.ts  # Schema-constrained prompt constructor
 │   │       ├── response-parser.ts # Robust JSON extractor (markdown fences, chat, arrays)
 │   │       ├── gemini-transport.ts# Google Gemini REST client
@@ -144,15 +152,18 @@ smartform-ai-extension/
 │   │       ├── claude-transport.ts# Anthropic Claude Messages API client
 │   │       └── custom-transport.ts# Custom HTTP endpoint client with template tokens
 │   ├── popup/
-│   │   ├── popup.html / popup.css # Extension toolbar popup interface
-│   │   └── popup.ts               # Profile switcher & 1-click trigger
+│   │   ├── popup.html / popup.css # Extension toolbar popup & Review/Save UI
+│   │   ├── popup-capture.ts       # Direct Save, Review & Save & inline new profile flows
+│   │   ├── popup-review-row.ts    # Safe DOM row builder for captured field review
+│   │   ├── popup-ipc.ts / popup-ui.ts # Popup IPC client & view helpers
+│   │   └── popup.ts               # Profile switcher, fill trigger & capture coordinator
 │   ├── options/
-│   │   ├── options.html / options.css # Dark Slate tabbed dashboard
+│   │   ├── options.html / options.css # Dark Slate tabbed dashboard & template picker modal
 │   │   ├── options.ts             # Dashboard initialization & controller orchestrator
 │   │   └── controllers/           # Modular controllers (each <= 200 LOC)
 │   ├── services/
 │   │   ├── crypto.ts              # Web Crypto API wrapper (AES-256-GCM, PBKDF2)
-│   │   ├── storage/               # Modular storage engine (settings, profiles, logs, vault)
+│   │   ├── storage/               # Settings, profiles, templates, PII policy, capture, logs, vault
 │   │   └── storage.ts             # Cohesive storage facade
 │   ├── utils/
 │   │   ├── exporter.ts            # Dual-mode backup exporter (encrypted vault vs plaintext)
@@ -161,7 +172,8 @@ smartform-ai-extension/
 │   └── icons/                     # Vector and raster extension icons
 ├── test-forms/
 │   ├── business-directory-form.html  # Australian business directory listing test page
-│   └── quote-request-form.html       # Commercial supplier tender test page
+│   ├── quote-request-form.html       # Commercial supplier tender test page
+│   └── au-police-check-form.html     # Australian National Police Check test page
 └── test/                          # Automated unit, integration & challenger test suites
     ├── test-importer.js           # Importer & storage round-trip tests
     ├── test-pipeline.js           # Tier 1 heuristic matching & Tier 2 prompt building
@@ -169,6 +181,7 @@ smartform-ai-extension/
     ├── test-learning.js           # Smart Learning Mode & security guardrails
     ├── test-multi-provider.js     # Ollama, Claude, OpenAI & custom HTTP transports
     ├── test-encryption.js         # AES-256-GCM vault, PBKDF2, PINs & session caching
+    ├── test-capture-templates-pii.js # Templates, form capture, Document IDs & PII filtering
     └── test-challenger-*.js       # Empirical adversarial stress tests & IPC dispatch
 ```
 
