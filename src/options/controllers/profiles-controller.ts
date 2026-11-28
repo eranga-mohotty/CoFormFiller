@@ -33,7 +33,7 @@ let currentIdentityDocuments: IdentityDocument[] = [];
 function syncFormToJson(): void {
   if (!currentProfile) return;
   const data = collectProfileFormData(
-    currentServices, currentFaqs, currentCustomFields, currentPreviousAddresses, currentIdentityDocuments
+    currentServices, currentFaqs, currentCustomFields, currentPreviousAddresses, currentIdentityDocuments, currentProfile
   );
   syncJsonTextarea(currentProfile, data);
 }
@@ -54,10 +54,9 @@ function populateProfile(profile: Profile | null): void {
   if (fList) renderFaqs(fList, currentFaqs, syncFormToJson);
 
   const isPersonal = resolveProfileLayoutMode(profile) === 'personal';
-  const rawCf = Array.isArray(d.customFields) ? JSON.parse(JSON.stringify(d.customFields)) as CustomField[] : [];
-  currentCustomFields = rawCf.map((cf) => (typeof cf.isPii === 'boolean' ? cf : { ...cf, isPii: isPersonal }));
+  currentCustomFields = Array.isArray(d.customFields) ? JSON.parse(JSON.stringify(d.customFields)) as CustomField[] : [];
   const cfList = $('customFieldsList');
-  if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson);
+  if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson, isPersonal);
 
   currentPreviousAddresses = Array.isArray(d.previousAddresses) ? JSON.parse(JSON.stringify(d.previousAddresses)) : [];
   const prevList = $('previousAddressesList');
@@ -109,7 +108,7 @@ function setupProfileCrudHandlers(): void {
   $('btnSaveProfile')?.addEventListener('click', async () => {
     if (!currentProfile) return;
     const data = collectProfileFormData(
-      currentServices, currentFaqs, currentCustomFields, currentPreviousAddresses, currentIdentityDocuments
+      currentServices, currentFaqs, currentCustomFields, currentPreviousAddresses, currentIdentityDocuments, currentProfile
     );
     const nameInput = $<HTMLInputElement>('profProfileName');
     const updated = await updateProfile(currentProfile.id, {
@@ -158,7 +157,7 @@ function setupCollectionAddButtons(): void {
     const isPersonal = resolveProfileLayoutMode(currentProfile) === 'personal';
     currentCustomFields.push({ key: '', value: '', isPii: isPersonal });
     const cfList = $('customFieldsList');
-    if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson);
+    if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson, isPersonal);
   });
   bindClickIds(['btnAddPrevAddress', 'btnAddPrevAddressBottom'], () => {
     currentPreviousAddresses.push({ street: '', city: '', state: '', postalCode: '', country: '' });

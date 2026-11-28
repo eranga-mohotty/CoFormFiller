@@ -22,6 +22,15 @@ import type { AiRequestOptions } from '../../types/engine.js';
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
+export function isLoopbackUrl(urlStr: string): boolean {
+  if (!urlStr.trim()) return false;
+  try {
+    return LOOPBACK_HOSTS.has(new URL(urlStr.trim()).hostname.toLowerCase());
+  } catch (_e) {
+    return false;
+  }
+}
+
 export function isLocalAiEndpoint(settings: AiRequestOptions = {}): boolean {
   const provider = settings.aiProvider || 'gemini';
   let urlStr = '';
@@ -32,13 +41,14 @@ export function isLocalAiEndpoint(settings: AiRequestOptions = {}): boolean {
   } else {
     return false;
   }
-  if (!urlStr.trim()) return false;
-  try {
-    const parsed = new URL(urlStr.trim());
-    return LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase());
-  } catch (_e) {
-    return false;
-  }
+  return isLoopbackUrl(urlStr);
+}
+
+function hasNonEmptyValue(val: unknown): boolean {
+  if (val === undefined || val === null) return false;
+  if (typeof val === 'string') return val.trim() !== '';
+  if (Array.isArray(val)) return val.length > 0;
+  return true;
 }
 
 function stripEmptyObjectValues(obj: Record<string, unknown>): Record<string, unknown> {
@@ -59,8 +69,7 @@ function stripTopLevelPii(
   let withheld = 0;
   const topKeys: readonly ProfilePiiKey[] = ['middleName', 'dateOfBirth', 'gender', 'email', 'phone', 'mobile', 'residedSince'];
   for (const k of topKeys) {
-    const val = clone[k];
-    if (typeof val === 'string' && val.trim() && withholdPii && isProfileFieldPii(profile, k)) {
+    if (hasNonEmptyValue(clone[k]) && withholdPii && isProfileFieldPii(profile, k)) {
       delete clone[k];
       withheld++;
     }
@@ -77,7 +86,7 @@ function stripAddressAndBirthPii(
   if (clone.address && typeof clone.address === 'object') {
     const addr = clone.address as Record<string, unknown>;
     for (const k of ['street', 'city', 'state', 'postalCode', 'country'] as const) {
-      if (typeof addr[k] === 'string' && String(addr[k]).trim() && withholdPii && isProfileFieldPii(profile, k)) {
+      if (hasNonEmptyValue(addr[k]) && withholdPii && isProfileFieldPii(profile, k)) {
         delete addr[k];
         withheld++;
       }
@@ -90,7 +99,7 @@ function stripAddressAndBirthPii(
     const bd = clone.birthDetails as Record<string, unknown>;
     const map: ReadonlyArray<[string, ProfilePiiKey]> = [['city', 'birthCity'], ['state', 'birthState'], ['country', 'birthCountry']];
     for (const [prop, piiKey] of map) {
-      if (typeof bd[prop] === 'string' && String(bd[prop]).trim() && withholdPii && isProfileFieldPii(profile, piiKey)) {
+      if (hasNonEmptyValue(bd[prop]) && withholdPii && isProfileFieldPii(profile, piiKey)) {
         delete bd[prop];
         withheld++;
       }
@@ -108,9 +117,9 @@ function filterCustomFields(
 ): number {
   if (!Array.isArray(clone.customFields)) return 0;
   let withheld = 0;
-  const kept: Array<{ key: string; value: string; category?: string }> = [];
+  const kept: Array<{ key: string; value: unknown; category?: string }> = [];
   for (const cf of clone.customFields as CustomField[]) {
-    if (!cf?.key?.trim() || !String(cf.value ?? '').trim()) continue;
+    if (!cf?.key?.trim() || !hasNonEmptyValue(cf.value)) continue;
     if (withholdPii && isCustomFieldPii(profile, cf)) { withheld++; continue; }
     kept.push({ key: cf.key, value: cf.value, ...(cf.category ? { category: cf.category } : {}) });
   }

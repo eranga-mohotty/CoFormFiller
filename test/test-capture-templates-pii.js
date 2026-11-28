@@ -18,9 +18,10 @@ import {
   setupVaultEncryption,
   disableVaultEncryption
 } from '../src/services/storage.js';
-import { classifyFieldSensitivity, isSensitiveField } from '../src/engine/scanner-rules.js';
+import { classifyFieldSensitivity, isLearnableField, isSensitiveField } from '../src/engine/scanner-rules.js';
 import { captureFilledFormFields } from '../src/engine/field-capture.js';
 import { runPatternMatcher } from '../src/engine/pattern-matcher.js';
+import { callCustomEndpointApi, callOpenAiCompatibleApi } from '../src/engine/ai-agent.js';
 import { isLocalAiEndpoint, sanitizeProfileForAiPrompt } from '../src/engine/ai/pii-filter.js';
 import { buildPromptPayload } from '../src/engine/ai-agent.js';
 import { routeMessage } from '../src/background/service-worker.js';
@@ -262,5 +263,123 @@ await disableVaultEncryption('test-pin-1234');
 
 assert.strictEqual((await getProfiles()).length, 2);
 console.log('✓ Verified IPC CREATE_PROFILE, SAVE_CAPTURED_FIELDS, and Vault Document ID gating');
+
+console.log('\n--- TEST 8: CodeRabbit Review Regressions (Security, Concurrency, Precedence & PII Metadata) ---');
+// 8.1 autocomplete="one-time-code" blocked
+const otpEl = createMockFieldEl({ type: 'text', name: 'code', id: 'code', autocomplete: 'one-time-code', value: '882910' });
+assert.strictEqual(isSensitiveField(otpEl, 'Verification Code'), true);
+assert.strictEqual(classifyFieldSensitivity(otpEl, 'Verification Code'), 'blocked');
+assert.strictEqual(isLearnableField({ label: 'Security Token', type: 'text' }, otpEl), false);
+
+// 8.2 Non-string numeric profile values withheld from Cloud AI
+const numericPiiProfile = {
+  id: 'num_prof',
+  name: 'Numeric PII',
+  profileType: 'personal',
+  createdAt: 0,
+  updatedAt: 0,
+  data: {
+    firstName: 'Sam',
+    phone: 61412345678,
+    address: { postalCode: 3000, state: 'VIC' },
+    birthDetails: { city: 999 },
+    piiSettings: { phone: true, postalCode: true, birthCity: true }
+  }
+};
+const numericSanitized = sanitizeProfileForAiPrompt(numericPiiProfile, { aiProvider: 'gemini', allowPiiToCloudAi: false });
+assert.strictEqual(numericSanitized.sanitizedData.phone, undefined);
+assert.strictEqual(numericSanitized.sanitizedData.address.postalCode, undefined);
+assert.strictEqual(numericSanitized.sanitizedData.address.state, 'VIC');
+assert.strictEqual(numericSanitized.sanitizedData.birthDetails, undefined);
+assert.strictEqual(numericSanitized.withheldPiiCount, 3);
+
+// 8.3 "Other given name" & birth fields do not fall back to generic rules + multi-form radios
+const formA = { id: 'fA' };
+const formB = { id: 'fB' };
+const rA = createMockFieldEl({ type: 'radio', name: 'shared_choice', id: 'ra1', checked: true, form: formA, fieldsetLegend: 'Choice A' });
+const rB = createMockFieldEl({ type: 'radio', name: 'shared_choice', id: 'rb1', checked: true, form: formB, fieldsetLegend: 'Choice B' });
+const otherGiven = createMockFieldEl({ type: 'text', name: 'other_given', id: 'og', value: 'Lee' });
+formA.querySelectorAll = () => [rA];
+formB.querySelectorAll = () => [rB];
+const multiFormDoc = {
+  querySelectorAll: (sel) => (sel.includes('input, textarea, select') ? [rA, rB, otherGiven] : []),
+  querySelector: (sel) => ({
+    'label[for="ra1"]': { textContent: 'Alpha' },
+    'label[for="rb1"]': { textContent: 'Beta' },
+    'label[for="og"]': { textContent: 'Other given name' }
+  }[sel] || null)
+};
+globalThis.document = multiFormDoc;
+const multiCap = captureFilledFormFields(multiFormDoc, { allowDocumentIds: false });
+assert.strictEqual(multiCap.items.find((i) => i.key === 'Choice A')?.value, 'Alpha');
+assert.strictEqual(multiCap.items.find((i) => i.key === 'Choice B')?.value, 'Beta');
+assert.strictEqual(multiCap.items.find((i) => i.key === 'Other given name')?.targetField, 'middleName');
+
+const emptyBirthMatcher = runPatternMatcher([
+  { info: { uid: 'b1', tag: 'input', type: 'text', label: 'City of Birth', name: 'birth_city', id: 'b1', placeholder: '', required: false, maxLength: null, currentValue: '' } },
+  { info: { uid: 'b2', tag: 'input', type: 'text', label: 'State of Birth', name: 'birth_state', id: 'b2', placeholder: '', required: false, maxLength: null, currentValue: '' } },
+  { info: { uid: 'b3', tag: 'input', type: 'text', label: 'Other Given Name', name: 'other_given', id: 'b3', placeholder: '', required: false, maxLength: null, currentValue: '' } }
+], {
+  firstName: 'Pat',
+  middleName: '',
+  address: { street: '1 Main', city: 'Melbourne', state: 'VIC', postalCode: '3000', country: 'Australia' },
+  birthDetails: { city: '', state: '', country: '' }
+});
+assert.strictEqual(emptyBirthMatcher.matchedFills.length, 0, 'Empty birth/middle fields must not fall back to current city/state/firstName');
+
+// 8.4 Business/blank explicit PII override preservation + unchanged-value PII toggle update
+const bizOverrideProf = generateEmptyProfileTemplate('Biz Override', 'business');
+bizOverrideProf.data.email = 'ops@biz.example';
+bizOverrideProf.data.piiSettings = { email: true };
+bizOverrideProf.data.customFields = [{ key: 'Internal Token Ref', value: 'REF-1', isPii: true }];
+
+const bizPreview = computeCapturePreview(bizOverrideProf, [
+  { uid: 'e1', key: 'Email', value: 'ops@biz.example', controlKind: 'text', fieldType: 'email', targetField: 'email', isDocumentId: false, defaultPii: true },
+  { uid: 'c1', key: 'Internal Token Ref', value: 'REF-2', controlKind: 'text', fieldType: 'text', isDocumentId: false, defaultPii: true }
+]);
+assert.strictEqual(bizPreview[0].defaultPii, true, 'Must preserve explicit business piiSettings.email=true');
+assert.strictEqual(bizPreview[1].defaultPii, true, 'Must preserve explicit business customField.isPii=true');
+
+const preserveCf = applyCapturedItemsToProfile(bizOverrideProf, [
+  { key: 'Internal Token Ref', value: 'REF-2', overwrite: true }
+], { allowDocumentIds: false });
+assert.strictEqual(preserveCf.updatedProfile.data.customFields[0].isPii, true, 'Omitted isPii must preserve stored isPii');
+
+const piiToggleOnly = applyCapturedItemsToProfile(bizOverrideProf, [
+  { key: 'Email', value: 'ops@biz.example', targetField: 'email', overwrite: true, isPii: false }
+], { allowDocumentIds: false });
+assert.strictEqual(piiToggleOnly.savedCount, 1);
+assert.strictEqual(piiToggleOnly.updatedProfile.data.piiSettings.email, false);
+
+// 8.5 Concurrent SAVE_CAPTURED_FIELDS on same profile serialize cleanly
+await Promise.all([
+  routeMessage({ action: 'SAVE_CAPTURED_FIELDS', payload: { targetProfileId: personalProf.id, items: [{ key: 'Concurrent A', value: 'ValA', overwrite: true }] } }, {}),
+  routeMessage({ action: 'SAVE_CAPTURED_FIELDS', payload: { targetProfileId: personalProf.id, items: [{ key: 'Concurrent B', value: 'ValB', overwrite: true }] } }, {})
+]);
+const afterConc = (await getProfiles()).find((p) => p.id === personalProf.id);
+assert.strictEqual(afterConc.data.customFields.find((c) => c.key === 'Concurrent A')?.value, 'ValA');
+assert.strictEqual(afterConc.data.customFields.find((c) => c.key === 'Concurrent B')?.value, 'ValB');
+
+// 8.6 Localhost endpoints block redirects to avoid external PII leakage
+const origFetch = globalThis.fetch;
+try {
+  let seenRedirectOpt = null;
+  globalThis.fetch = async (_url, opts) => {
+    seenRedirectOpt = opts?.redirect;
+    return { ok: false, status: 307, type: 'opaqueredirect' };
+  };
+  await assert.rejects(
+    async () => callOpenAiCompatibleApi({ systemInstruction: 'S', userPrompt: 'U' }, { openaiBaseUrl: 'http://localhost:11434/api/chat' }),
+    /Blocked redirect/
+  );
+  assert.strictEqual(seenRedirectOpt, 'manual');
+  await assert.rejects(
+    async () => callCustomEndpointApi({ systemInstruction: 'S', userPrompt: 'U' }, { customEndpointUrl: 'http://127.0.0.1:8080/api' }),
+    /Blocked redirect/
+  );
+} finally {
+  globalThis.fetch = origFetch;
+}
+console.log('✓ All CodeRabbit regression checks passed');
 
 console.log('\n✅ ALL CAPTURE, TEMPLATE & PII PRIVACY TESTS PASSED!\n');

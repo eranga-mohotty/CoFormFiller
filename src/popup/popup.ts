@@ -12,7 +12,6 @@ import {
   renderApiStatus,
   setVaultErrorMessage,
   setServiceOfflineUi,
-  setReviewViewVisible,
   type PopupElements
 } from './popup-ui.js';
 import {
@@ -29,6 +28,7 @@ import {
   initInlineNewProfileControls,
   runDirectSaveFlow,
   openReviewSaveFlow,
+  cancelReviewSaveFlow,
   confirmReviewSaveFlow
 } from './popup-capture.js';
 
@@ -121,8 +121,8 @@ function setupEventListeners(els: PopupElements): void {
   els.btnFillPage.addEventListener('click', () => { void handleFillPage(els); });
   els.btnDirectSave?.addEventListener('click', () => { void runDirectSaveFlow(els, resolveTargetProfileId(els)); });
   els.btnReviewSave?.addEventListener('click', () => { void openReviewSaveFlow(els, latestStatus, resolveTargetProfileId(els)); });
-  els.btnReviewBack?.addEventListener('click', () => setReviewViewVisible(els, false));
-  els.btnReviewCancel?.addEventListener('click', () => setReviewViewVisible(els, false));
+  els.btnReviewBack?.addEventListener('click', () => cancelReviewSaveFlow(els));
+  els.btnReviewCancel?.addEventListener('click', () => cancelReviewSaveFlow(els));
   els.btnReviewConfirmSave?.addEventListener('click', () => {
     void confirmReviewSaveFlow(els, resolveTargetProfileId(els));
   });

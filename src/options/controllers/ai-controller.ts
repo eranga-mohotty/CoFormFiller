@@ -60,9 +60,9 @@ export async function loadAiSettings(): Promise<void> {
   const provider = s.aiProvider || 'gemini';
   const radio = document.querySelector<HTMLInputElement>(`input[name="aiProvider"][value="${provider}"]`);
   if (radio) radio.checked = true;
-  updateProviderPanels(provider);
 
   populateAiForm(s);
+  updateProviderPanels(provider);
   initOllamaSecurityTip();
   updateOllamaTipVisibility();
 }

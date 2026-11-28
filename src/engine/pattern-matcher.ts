@@ -25,8 +25,13 @@ export const PATTERNS: readonly HeuristicPatternRule[] = [
     extract: (d) => d.phone || d.mobile
   },
   {
+    category: 'middleName',
+    test: (i) => testText(i, /\b(middle\s*name|other\s*given\s*name)\b/i),
+    extract: (d) => d.middleName
+  },
+  {
     category: 'firstName',
-    test: (i) => testText(i, /\b(first\s*name|given\s*name|fname)\b/i),
+    test: (i) => testText(i, /\b(first\s*name|given\s*name|fname)\b/i) && !testText(i, /\bother\s*given\s*name\b/i),
     extract: (d) => d.firstName || (d.contactName ? d.contactName.split(' ')[0] : '')
   },
   {
@@ -55,19 +60,34 @@ export const PATTERNS: readonly HeuristicPatternRule[] = [
     extract: (d) => (d.address ? d.address.street : '')
   },
   {
+    category: 'birthCity',
+    test: (i) => testText(i, /\b(city\s*of\s*birth|town\s*of\s*birth|suburb\s*of\s*birth|birth\s*city|birth\s*town)\b/i),
+    extract: (d) => d.birthDetails?.city
+  },
+  {
     category: 'city',
-    test: (i) => testText(i, /\b(city|suburb|town)\b/i),
+    test: (i) => testText(i, /\b(city|suburb|town)\b/i) && !testText(i, /\b(birth|previous)\b/i),
     extract: (d) => (d.address ? d.address.city : '')
   },
   {
+    category: 'birthState',
+    test: (i) => testText(i, /\b(state\s*of\s*birth|birth\s*state)\b/i) && i.tag !== 'select',
+    extract: (d) => d.birthDetails?.state
+  },
+  {
     category: 'state',
-    test: (i) => testText(i, /\b(state|province|region)\b/i) && i.tag !== 'select',
+    test: (i) => testText(i, /\b(state|province|region)\b/i) && !testText(i, /\b(birth|previous)\b/i) && i.tag !== 'select',
     extract: (d) => (d.address ? d.address.state : '')
   },
   {
     category: 'postalCode',
-    test: (i) => testText(i, /\b(postcode|postal\s*code|zip(\s*code)?)\b/i),
+    test: (i) => testText(i, /\b(postcode|postal\s*code|zip(\s*code)?)\b/i) && !testText(i, /\bprevious\b/i),
     extract: (d) => (d.address ? d.address.postalCode : '')
+  },
+  {
+    category: 'birthCountry',
+    test: (i) => testText(i, /\b(country\s*of\s*birth|birth\s*country)\b/i) && i.tag !== 'select',
+    extract: (d) => d.birthDetails?.country
   },
   {
     category: 'country',
@@ -79,12 +99,8 @@ export const PATTERNS: readonly HeuristicPatternRule[] = [
     test: (i) => testText(i, /\b(title|salutation)\b/i) && !testText(i, /\b(job|role|business|page)\b/i) && i.tag !== 'select',
     extract: (d) => d.title
   },
-  { category: 'middleName', test: (i) => testText(i, /\b(middle\s*name|other\s*given\s*name)\b/i), extract: (d) => d.middleName },
   { category: 'dateOfBirth', test: (i) => testText(i, /\b(date\s*of\s*birth|dob|birth\s*date)\b/i), extract: (d) => d.dateOfBirth },
   { category: 'gender', test: (i) => testText(i, /\b(gender|sex)\b/i) && i.tag !== 'select', extract: (d) => d.gender },
-  { category: 'birthCountry', test: (i) => testText(i, /\b(country\s*of\s*birth|birth\s*country)\b/i) && i.tag !== 'select', extract: (d) => d.birthDetails?.country },
-  { category: 'birthState', test: (i) => testText(i, /\b(state\s*of\s*birth|birth\s*state)\b/i) && i.tag !== 'select', extract: (d) => d.birthDetails?.state },
-  { category: 'birthCity', test: (i) => testText(i, /\b(city\s*of\s*birth|town\s*of\s*birth|suburb\s*of\s*birth|birth\s*city|birth\s*town)\b/i), extract: (d) => d.birthDetails?.city },
   { category: 'residedSince', test: (i) => testText(i, /\b(resided\s*since|moved\s*in\s*date)\b/i), extract: (d) => d.residedSince }
 ];
 

@@ -24,8 +24,8 @@ const TARGET_RULES: readonly TargetRule[] = [
   { targetField: 'mobile', defaultPii: true, test: (t) => /\b(mobile|cell)\b/i.test(t) },
   { targetField: 'phone', defaultPii: true, test: (t, ft) => ft === 'tel' || /\b(phone|telephone|contact\s*(number|no))\b/i.test(t) },
   { targetField: 'title', defaultPii: false, test: (t) => /\b(title|salutation)\b/i.test(t) && !/\b(job|role|position|business|page)\b/i.test(t) },
-  { targetField: 'firstName', defaultPii: false, test: (t) => /\b(first\s*name|given\s*name|fname)\b/i.test(t) },
   { targetField: 'middleName', defaultPii: true, test: (t) => /\b(middle\s*name|other\s*given\s*name)\b/i.test(t) },
+  { targetField: 'firstName', defaultPii: false, test: (t) => /\b(first\s*name|given\s*name|fname)\b/i.test(t) && !/\bother\s*given\s*name\b/i.test(t) },
   { targetField: 'lastName', defaultPii: false, test: (t) => /\b(last\s*name|surname|family\s*name|lname)\b/i.test(t) },
   { targetField: 'contactName', defaultPii: false, test: (t) => /\b(your\s*name|full\s*name|contact\s*name|contact\s*person)\b/i.test(t) && !/\b(business|company|emergency)\b/i.test(t) },
   { targetField: 'dateOfBirth', defaultPii: true, test: (t) => /\b(date\s*of\s*birth|dob|birth\s*date)\b/i.test(t) },
@@ -68,12 +68,26 @@ function extractSelectText(selectEl: HTMLSelectElement): string {
   return text;
 }
 
+const formScopeIds = new WeakMap<object, number>();
+let nextFormScopeId = 1;
+
+function getFormScopeKey(form: object | null | undefined): string {
+  if (!form || typeof form !== 'object') return 'root';
+  let id = formScopeIds.get(form);
+  if (!id) {
+    id = nextFormScopeId++;
+    formScopeIds.set(form, id);
+  }
+  return `form_${id}`;
+}
+
 function extractRadioSelection(
   el: HTMLInputElement,
   root: ParentNode,
   seenRadioGroups: Set<string>
 ): { key: string; value: string; skip: boolean } {
-  const groupKey = el.name ? `radio:${el.name}` : `radio:${el.id || Math.random()}`;
+  const formScopeKey = getFormScopeKey(el.form);
+  const groupKey = el.name ? `${formScopeKey}:radio:${el.name}` : `${formScopeKey}:radio:${el.id || Math.random()}`;
   if (seenRadioGroups.has(groupKey)) return { key: '', value: '', skip: true };
   seenRadioGroups.add(groupKey);
 

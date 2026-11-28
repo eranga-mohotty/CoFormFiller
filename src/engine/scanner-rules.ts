@@ -13,7 +13,7 @@ interface FieldElementLike {
 
 export type ScanElementTarget = Element | HTMLElement | FieldElementLike;
 
-const STRICT_BLOCKED_REGEX = /\b(password|passcode|pwd|cvv|cvc|security code|card number|credit card|debit card|exp date|cc exp|cc number|pin|pin code|pincode|otp|2fa|token|auth code|secret|bank account|bsb|routing number|cardholder)\b/i;
+const STRICT_BLOCKED_REGEX = /\b(password|passcode|pwd|cvv|cvc|security code|card number|credit card|debit card|exp date|cc exp|cc number|pin|pin code|pincode|otp|2fa|one\s*time\s*(code|password|passcode)|token|auth code|secret|bank account|bsb|routing number|cardholder)\b/i;
 const LEGACY_TAX_SSN_REGEX = /\b(ssn|tax id|social security)\b/i;
 const DOCUMENT_ID_REGEX = /\b(driver'?s?\s*licen[cs]e|licen[cs]e\s*(no|num|number)|passport(\s*(no|num|number))?|medicare(\s*(no|num|number|card|irn))?|tfn|tax\s*file(\s*number)?|ssn|tax\s*id|social\s*security|national\s*id|birth\s*certificate(\s*(no|num|number))?|citizenship\s*(certificate|no|num|number)|immicard|visa\s*number)\b/i;
 

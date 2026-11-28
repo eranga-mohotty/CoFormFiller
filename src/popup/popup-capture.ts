@@ -16,6 +16,7 @@ import { setReviewViewVisible, showPopupNotice, type PopupElements } from './pop
 import { buildReviewRowElement, type ReviewRowState } from './popup-review-row.js';
 
 let activeReviewRows: ReviewRowState[] = [];
+let activeReviewTargetProfileId: string | undefined;
 
 function formatSaveSummary(
   savedCount: number,
@@ -122,13 +123,16 @@ export async function openReviewSaveFlow(
       return showPopupNotice(els, previewResp?.error || 'Could not prepare review.', 'error');
     }
 
+    activeReviewTargetProfileId = targetProfileId;
     activeReviewRows = previewResp.data.previews.map((p) => ({
       included: !p.hasConflict, key: p.key, value: p.newValue, targetField: p.targetField,
       isDocumentId: p.isDocumentId, isPii: p.defaultPii, hasConflict: p.hasConflict,
       existingValue: p.existingValue, controlKind: p.controlKind
     }));
 
-    if (els.reviewTargetLabel) els.reviewTargetLabel.textContent = `Target: ${status?.activeProfile?.name || 'Active Profile'}`;
+    const targetName = status?.profiles?.find((p) => p.id === targetProfileId)?.name
+      || status?.activeProfile?.name || 'Active Profile';
+    if (els.reviewTargetLabel) els.reviewTargetLabel.textContent = `Target: ${targetName}`;
     if (els.reviewDocIdNotice) {
       const blocked = captured.blockedDocumentIdsCount;
       els.reviewDocIdNotice.textContent = blocked > 0
@@ -145,10 +149,17 @@ export async function openReviewSaveFlow(
   }
 }
 
+export function cancelReviewSaveFlow(els: PopupElements): void {
+  activeReviewTargetProfileId = undefined;
+  activeReviewRows = [];
+  setReviewViewVisible(els, false);
+}
+
 export async function confirmReviewSaveFlow(
   els: PopupElements,
-  targetProfileId: string | undefined
+  fallbackTargetProfileId: string | undefined
 ): Promise<void> {
+  const targetProfileId = activeReviewTargetProfileId ?? fallbackTargetProfileId;
   const selected = activeReviewRows.filter((r) => r.included && r.key.trim());
   if (selected.length === 0) {
     setReviewViewVisible(els, false);
@@ -160,6 +171,7 @@ export async function confirmReviewSaveFlow(
     overwrite: true, isPii: r.isPii, controlKind: r.controlKind, isDocumentId: r.isDocumentId
   }));
   const res = await saveCapturedFields({ targetProfileId, items });
+  activeReviewTargetProfileId = undefined;
   setReviewViewVisible(els, false);
   if (!res?.success || !res.data) return showPopupNotice(els, res?.error || 'Could not save selected fields.', 'error');
 

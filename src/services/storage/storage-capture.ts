@@ -2,7 +2,7 @@
  * Form Capture Mapping, Conflict Detection & Profile Persistence
  */
 
-import { isProfileFieldPii, resolveProfileLayoutMode } from './pii-policy.js';
+import { isCustomFieldPii, isProfileFieldPii, resolveProfileLayoutMode } from './pii-policy.js';
 import type {
   CompanyProfile,
   CustomField,
@@ -71,23 +71,39 @@ function normalizeCompareValue(key: string, value: string, targetField?: string)
   return isEmail ? trimmed.toLowerCase() : trimmed;
 }
 
+function findCustomFieldMatch(data: CompanyProfile, key: string): CustomField | undefined {
+  const list = Array.isArray(data.customFields) ? data.customFields : [];
+  const normKey = key.trim().toLowerCase();
+  return list.find((cf) => cf && typeof cf.key === 'string' && cf.key.trim().toLowerCase() === normKey);
+}
+
 function findExistingValue(data: CompanyProfile, key: string, targetField?: string): string {
   const structured = getStructuredValue(data, targetField);
   if (structured) return structured;
-  const list = Array.isArray(data.customFields) ? data.customFields : [];
-  const normKey = key.trim().toLowerCase();
-  const match = list.find((cf) => cf && typeof cf.key === 'string' && cf.key.trim().toLowerCase() === normKey);
+  const match = findCustomFieldMatch(data, key);
   return match && typeof match.value === 'string' ? match.value.trim() : '';
 }
 
 function resolveDefaultItemPii(profile: Profile, item: CapturedFormItem): boolean {
-  const layoutMode = resolveProfileLayoutMode(profile);
-  if (layoutMode !== 'personal') return false;
-  if (item.targetField && PII_KEY_SET.has(item.targetField)) {
-    return isProfileFieldPii(profile, item.targetField as ProfilePiiKey);
+  if (item.targetField) {
+    if (PII_KEY_SET.has(item.targetField)) {
+      return isProfileFieldPii(profile, item.targetField as ProfilePiiKey);
+    }
+    return false;
   }
-  if (item.targetField) return false;
-  return item.defaultPii;
+  const existingCf = findCustomFieldMatch(profile.data, item.key);
+  if (existingCf) return isCustomFieldPii(profile, existingCf);
+  return resolveProfileLayoutMode(profile) === 'personal' ? item.defaultPii : false;
+}
+
+function getCurrentStoredPii(profile: Profile, item: CaptureSaveItemInput): boolean {
+  if (item.targetField) {
+    return PII_KEY_SET.has(item.targetField)
+      ? isProfileFieldPii(profile, item.targetField as ProfilePiiKey)
+      : false;
+  }
+  const existingCf = findCustomFieldMatch(profile.data, item.key);
+  return existingCf ? isCustomFieldPii(profile, existingCf) : resolveProfileLayoutMode(profile) === 'personal';
 }
 
 export function computeCapturePreview(
@@ -100,13 +116,9 @@ export function computeCapturePreview(
     const normExisting = normalizeCompareValue(item.key, existingValue, item.targetField);
     const hasConflict = Boolean(existingValue.trim()) && normExisting !== normNew;
     return {
-      uid: item.uid,
-      key: item.key,
-      newValue: item.value,
-      existingValue: existingValue || undefined,
-      hasConflict,
-      targetField: item.targetField,
-      isDocumentId: item.isDocumentId,
+      uid: item.uid, key: item.key, newValue: item.value,
+      existingValue: existingValue || undefined, hasConflict,
+      targetField: item.targetField, isDocumentId: item.isDocumentId,
       defaultPii: profile ? resolveDefaultItemPii(profile, item) : item.defaultPii,
       controlKind: item.controlKind
     };
@@ -121,26 +133,22 @@ function upsertCustomField(
   const trimmedKey = item.key.trim();
   const trimmedVal = item.value.trim();
   const idx = customFields.findIndex((cf) => cf.key.trim().toLowerCase() === trimmedKey.toLowerCase());
-  const isPii = typeof item.isPii === 'boolean' ? item.isPii : defaultPii;
 
   if (idx !== -1 && customFields[idx]) {
-    customFields[idx] = { ...customFields[idx]!, value: trimmedVal, isPii, updatedAt: Date.now() };
+    const existing = customFields[idx]!;
+    const isPii = typeof item.isPii === 'boolean' ? item.isPii : (typeof existing.isPii === 'boolean' ? existing.isPii : defaultPii);
+    customFields[idx] = { ...existing, value: trimmedVal, isPii, updatedAt: Date.now() };
   } else {
+    const isPii = typeof item.isPii === 'boolean' ? item.isPii : defaultPii;
     customFields.push({
-      key: trimmedKey,
-      value: trimmedVal,
+      key: trimmedKey, value: trimmedVal,
       category: item.controlKind === 'checkbox' ? 'general' : 'learned',
-      isPii,
-      createdAt: Date.now()
+      isPii, createdAt: Date.now()
     });
   }
 }
 
-function saveSingleItem(
-  updated: Profile,
-  item: CaptureSaveItemInput,
-  defaultPii: boolean
-): void {
+function saveSingleItem(updated: Profile, item: CaptureSaveItemInput, defaultPii: boolean): void {
   const trimmedVal = item.value.trim();
   if (item.targetField && setStructuredValue(updated.data, item.targetField, trimmedVal)) {
     if (typeof item.isPii === 'boolean' && PII_KEY_SET.has(item.targetField)) {
@@ -168,16 +176,15 @@ export function applyCapturedItemsToProfile(
 
   for (const item of items) {
     if (!item.key.trim()) continue;
-    if (item.isDocumentId && !options.allowDocumentIds) {
-      blockedDocumentIdCount++;
-      continue;
-    }
+    if (item.isDocumentId && !options.allowDocumentIds) { blockedDocumentIdCount++; continue; }
+
     const existing = findExistingValue(updated.data, item.key, item.targetField);
     const sameNorm = Boolean(existing) &&
-      normalizeCompareValue(item.key, existing, item.targetField) ===
-      normalizeCompareValue(item.key, item.value, item.targetField);
-    if (sameNorm) continue;
-    if (existing && !item.overwrite) {
+      normalizeCompareValue(item.key, existing, item.targetField) === normalizeCompareValue(item.key, item.value, item.targetField);
+    if (sameNorm) {
+      const piiChanged = typeof item.isPii === 'boolean' && item.isPii !== getCurrentStoredPii(updated, item);
+      if (!piiChanged) continue;
+    } else if (existing && !item.overwrite) {
       skippedConflictCount++;
       continue;
     }

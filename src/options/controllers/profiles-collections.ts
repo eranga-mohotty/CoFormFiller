@@ -77,18 +77,23 @@ export function renderFaqs(container: HTMLElement, faqs: FaqItem[], onUpdate?: (
   });
 }
 
-function createPiiBadgeButton(cf: CustomField, onUpdate?: () => void): HTMLButtonElement {
+function createPiiBadgeButton(
+  cf: CustomField,
+  defaultIsPii: boolean,
+  onUpdate?: () => void
+): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
+  const getEffective = () => (typeof cf.isPii === 'boolean' ? cf.isPii : defaultIsPii);
   const sync = () => {
-    const active = Boolean(cf.isPii);
+    const active = getEffective();
     btn.className = active ? 'pii-toggle-pill active advanced-only' : 'pii-toggle-pill advanced-only';
     btn.textContent = active ? '🔒 PII' : 'PII';
   };
   sync();
   btn.title = 'When active, Cloud AI will not receive this field unless Allow PII is enabled';
   btn.addEventListener('click', () => {
-    cf.isPii = !cf.isPii;
+    cf.isPii = !getEffective();
     sync();
     if (onUpdate) onUpdate();
   });
@@ -100,7 +105,8 @@ function createCustomFieldCard(
   index: number,
   customFields: CustomField[],
   container: HTMLElement,
-  onUpdate?: () => void
+  onUpdate?: () => void,
+  defaultIsPii = false
 ): HTMLDivElement {
   const card = document.createElement('div');
   card.className = 'custom-field-item';
@@ -109,7 +115,7 @@ function createCustomFieldCard(
   removeBtn.textContent = '×';
   removeBtn.addEventListener('click', () => {
     customFields.splice(index, 1);
-    renderCustomFields(container, customFields, onUpdate);
+    renderCustomFields(container, customFields, onUpdate, defaultIsPii);
     if (onUpdate) onUpdate();
   });
 
@@ -131,13 +137,18 @@ function createCustomFieldCard(
   vInput.addEventListener('input', () => { cf.value = vInput.value; if (onUpdate) onUpdate(); });
 
   grid.append(createInputGroup('Attribute / Key Name', kInput), createInputGroup('Value', vInput));
-  card.append(removeBtn, createPiiBadgeButton(cf, onUpdate), grid);
+  card.append(removeBtn, createPiiBadgeButton(cf, defaultIsPii, onUpdate), grid);
   return card;
 }
 
-export function renderCustomFields(container: HTMLElement, customFields: CustomField[], onUpdate?: () => void): void {
+export function renderCustomFields(
+  container: HTMLElement,
+  customFields: CustomField[],
+  onUpdate?: () => void,
+  defaultIsPii = false
+): void {
   container.replaceChildren();
   customFields.forEach((cf, index) => {
-    container.appendChild(createCustomFieldCard(cf, index, customFields, container, onUpdate));
+    container.appendChild(createCustomFieldCard(cf, index, customFields, container, onUpdate, defaultIsPii));
   });
 }
