@@ -272,10 +272,11 @@
                 <h3 class="card-title" style="margin-bottom: 0;">Previous Residential Addresses (5-Year History)</h3>
                 <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_previousAddresses"> 🔒 PII</label>
               </div>
-              <button id="btnAddPrevAddress" class="btn secondary-btn">+ Add Previous Address</button>
+              <button type="button" id="btnAddPrevAddress" class="btn secondary-btn">+ Add Previous Address</button>
             </div>
             <p class="field-desc">Optional address history for police checks, rentals, or background forms.</p>
             <div id="previousAddressesList" class="faq-container"></div>
+            <button type="button" id="btnAddPrevAddressBottom" class="section-add-bottom-btn">+ Add Previous Address</button>
           </div>
 
           <!-- Identity Documents (Personal Layout Repeatable) -->
@@ -285,10 +286,11 @@
                 <h3 class="card-title" style="margin-bottom: 0;">Identity Documents (100-Point ID)</h3>
                 <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_identityDocuments"> 🔒 PII</label>
               </div>
-              <button id="btnAddIdentityDoc" class="btn secondary-btn">+ Add Document</button>
+              <button type="button" id="btnAddIdentityDoc" class="btn secondary-btn">+ Add Document</button>
             </div>
             <p class="field-desc">Recommend enabling Vault Encryption in Preferences before storing identity numbers.</p>
             <div id="identityDocumentsList" class="faq-container"></div>
+            <button type="button" id="btnAddIdentityDocBottom" class="section-add-bottom-btn">+ Add Document</button>
           </div>
 
           <!-- Services Offered -->
@@ -393,19 +395,21 @@
                 <h3 class="card-title" style="margin-bottom: 0;">Questions, FAQs & Knowledge</h3>
                 <label class="pii-inline-check advanced-only"><input type="checkbox" id="piiToggle_faqs"> 🔒 PII</label>
               </div>
-              <button id="btnAddFaq" class="btn secondary-btn">+ Add Q&A</button>
+              <button type="button" id="btnAddFaq" class="btn secondary-btn">+ Add Q&A</button>
             </div>
             <div id="faqList" class="faq-container"></div>
+            <button type="button" id="btnAddFaqBottom" class="section-add-bottom-btn">+ Add Q&A</button>
           </div>
 
           <!-- Custom Key-Value Fields -->
           <div class="form-card">
             <div class="card-header-row">
               <h3 class="card-title">Custom Key-Value Attributes</h3>
-              <button id="btnAddCustomField" class="btn secondary-btn">+ Add Custom Field</button>
+              <button type="button" id="btnAddCustomField" class="btn secondary-btn">+ Add Custom Field</button>
             </div>
             <p class="field-desc">Add arbitrary facts (e.g. ABN, Insurances, Police Clearances, Year Established). Gemini AI can reference these for any form field.</p>
             <div id="customFieldsList" class="custom-fields-container"></div>
+            <button type="button" id="btnAddCustomFieldBottom" class="section-add-bottom-btn">+ Add Custom Field</button>
           </div>
         </div>
 

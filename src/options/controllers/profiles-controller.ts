@@ -130,6 +130,10 @@ function setupProfileCrudHandlers(): void {
   });
 }
 
+function bindClickIds(ids: readonly string[], handler: () => void): void {
+  for (const id of ids) $(id)?.addEventListener('click', handler);
+}
+
 function setupCollectionAddButtons(): void {
   const addTag = () => {
     const input = $<HTMLInputElement>('serviceTagInput');
@@ -145,23 +149,23 @@ function setupCollectionAddButtons(): void {
   $('serviceTagInput')?.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Enter') { e.preventDefault(); addTag(); }
   });
-  $('btnAddFaq')?.addEventListener('click', () => {
+  bindClickIds(['btnAddFaq', 'btnAddFaqBottom'], () => {
     currentFaqs.push({ q: '', a: '' });
     const fList = $('faqList');
     if (fList) renderFaqs(fList, currentFaqs, syncFormToJson);
   });
-  $('btnAddCustomField')?.addEventListener('click', () => {
+  bindClickIds(['btnAddCustomField', 'btnAddCustomFieldBottom'], () => {
     const isPersonal = resolveProfileLayoutMode(currentProfile) === 'personal';
     currentCustomFields.push({ key: '', value: '', isPii: isPersonal });
     const cfList = $('customFieldsList');
     if (cfList) renderCustomFields(cfList, currentCustomFields, syncFormToJson);
   });
-  $('btnAddPrevAddress')?.addEventListener('click', () => {
+  bindClickIds(['btnAddPrevAddress', 'btnAddPrevAddressBottom'], () => {
     currentPreviousAddresses.push({ street: '', city: '', state: '', postalCode: '', country: '' });
     const prevList = $('previousAddressesList');
     if (prevList) renderPreviousAddresses(prevList, currentPreviousAddresses, syncFormToJson);
   });
-  $('btnAddIdentityDoc')?.addEventListener('click', () => {
+  bindClickIds(['btnAddIdentityDoc', 'btnAddIdentityDocBottom'], () => {
     currentIdentityDocuments.push({ docType: '', docNumber: '', issuingAuthority: '', expiryDate: '', referenceNumber: '', isPii: true });
     const docList = $('identityDocumentsList');
     if (docList) renderIdentityDocuments(docList, currentIdentityDocuments, syncFormToJson);
