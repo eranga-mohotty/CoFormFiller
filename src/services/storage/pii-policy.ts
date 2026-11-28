@@ -11,7 +11,14 @@ import type {
 } from '../../types/domain.js';
 
 const DEFAULT_PERSONAL_PII: Readonly<Record<ProfilePiiKey, boolean>> = {
+  title: false,
+  firstName: false,
   middleName: true,
+  lastName: false,
+  contactName: false,
+  businessName: false,
+  tradingName: false,
+  website: false,
   dateOfBirth: true,
   gender: false,
   email: true,

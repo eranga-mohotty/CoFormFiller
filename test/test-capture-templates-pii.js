@@ -351,14 +351,28 @@ const piiToggleOnly = applyCapturedItemsToProfile(bizOverrideProf, [
 assert.strictEqual(piiToggleOnly.savedCount, 1);
 assert.strictEqual(piiToggleOnly.updatedProfile.data.piiSettings.email, false);
 
-// 8.5 Concurrent SAVE_CAPTURED_FIELDS on same profile serialize cleanly
+// 8.5 Concurrent SAVE_CAPTURED_FIELDS across SAME and DIFFERENT profiles serialize cleanly
+const secondProf = await createProfile('Second Target', { firstName: 'Alex' }, { templateId: 'personal-general' });
 await Promise.all([
   routeMessage({ action: 'SAVE_CAPTURED_FIELDS', payload: { targetProfileId: personalProf.id, items: [{ key: 'Concurrent A', value: 'ValA', overwrite: true }] } }, {}),
-  routeMessage({ action: 'SAVE_CAPTURED_FIELDS', payload: { targetProfileId: personalProf.id, items: [{ key: 'Concurrent B', value: 'ValB', overwrite: true }] } }, {})
+  routeMessage({ action: 'SAVE_CAPTURED_FIELDS', payload: { targetProfileId: personalProf.id, items: [{ key: 'Concurrent B', value: 'ValB', overwrite: true }] } }, {}),
+  routeMessage({ action: 'SAVE_CAPTURED_FIELDS', payload: { targetProfileId: secondProf.id, items: [{ key: 'Concurrent C', value: 'ValC', overwrite: true }] } }, {})
 ]);
-const afterConc = (await getProfiles()).find((p) => p.id === personalProf.id);
+const allAfterConc = await getProfiles();
+const afterConc = allAfterConc.find((p) => p.id === personalProf.id);
+const secondAfterConc = allAfterConc.find((p) => p.id === secondProf.id);
 assert.strictEqual(afterConc.data.customFields.find((c) => c.key === 'Concurrent A')?.value, 'ValA');
 assert.strictEqual(afterConc.data.customFields.find((c) => c.key === 'Concurrent B')?.value, 'ValB');
+assert.strictEqual(secondAfterConc.data.customFields.find((c) => c.key === 'Concurrent C')?.value, 'ValC');
+
+// 8.5b Unchanged firstName PII toggle persists and withholds firstName from Cloud AI
+const fnPiiToggle = applyCapturedItemsToProfile(secondAfterConc, [
+  { key: 'First Name', value: 'Alex', targetField: 'firstName', overwrite: true, isPii: true }
+], { allowDocumentIds: false });
+assert.strictEqual(fnPiiToggle.savedCount, 1);
+assert.strictEqual(fnPiiToggle.updatedProfile.data.piiSettings.firstName, true);
+const fnSanitized = sanitizeProfileForAiPrompt(fnPiiToggle.updatedProfile, { aiProvider: 'gemini', allowPiiToCloudAi: false });
+assert.strictEqual(fnSanitized.sanitizedData.firstName, undefined, 'firstName marked PII must be withheld from Cloud AI');
 
 // 8.6 Localhost endpoints block redirects to avoid external PII leakage
 const origFetch = globalThis.fetch;

@@ -11,8 +11,8 @@ import {
   getSettings,
   isVaultEncrypted,
   isVaultLocked,
-  resolveProfileLayoutMode,
-  updateProfile
+  mutateProfileAtomically,
+  resolveProfileLayoutMode
 } from '../services/storage.js';
 import type { Profile, ProfileTemplateId } from '../types/domain.js';
 import type {
@@ -22,20 +22,6 @@ import type {
   SaveCapturedFieldsResponseData
 } from '../types/capture.js';
 import type { CreateProfileResponseData, MessageResponse } from '../types/messages.js';
-
-const profileWriteQueues = new Map<string, Promise<void>>();
-
-async function runSerializedForProfile<T>(lockKey: string, task: () => Promise<T>): Promise<T> {
-  const prev = profileWriteQueues.get(lockKey) ?? Promise.resolve();
-  const next = prev.catch(() => undefined).then(task);
-  const marker = next.then(() => undefined, () => undefined);
-  profileWriteQueues.set(lockKey, marker);
-  try {
-    return await next;
-  } finally {
-    if (profileWriteQueues.get(lockKey) === marker) profileWriteQueues.delete(lockKey);
-  }
-}
 
 async function resolveTargetProfile(targetProfileId?: string): Promise<Profile | null> {
   if (targetProfileId) {
@@ -85,33 +71,28 @@ export async function handleSaveCapturedFields(
   if (await isVaultLocked()) throw new Error('SmartForm AI Vault is locked. Please unlock before saving.');
   const payload = (message.payload as Record<string, unknown> | undefined) ?? message;
   const newProfileSpec = payload.newProfile as { name?: unknown; templateId?: unknown } | undefined;
-  const targetProfileId = typeof payload.targetProfileId === 'string' ? payload.targetProfileId : undefined;
+  let targetProfileId = typeof payload.targetProfileId === 'string' ? payload.targetProfileId : undefined;
   const items = Array.isArray(payload.items) ? (payload.items as readonly CaptureSaveItemInput[]) : [];
 
-  let resolvedId = targetProfileId;
   if (newProfileSpec && typeof newProfileSpec === 'object') {
     const newName = String(newProfileSpec.name ?? '').trim() || 'Captured Profile';
     const tplId = String(newProfileSpec.templateId ?? 'personal-general') as ProfileTemplateId;
-    resolvedId = (await createProfile(newName, {}, { templateId: tplId })).id;
-  } else if (!resolvedId) {
-    resolvedId = (await getActiveProfile())?.id;
+    targetProfileId = (await createProfile(newName, {}, { templateId: tplId })).id;
   }
-  if (!resolvedId) throw new Error('No target profile found. Please create or select a profile.');
 
-  return runSerializedForProfile(resolvedId, async () => {
-    const targetProfile = await resolveTargetProfile(resolvedId);
-    if (!targetProfile) throw new Error('No target profile found. Please create or select a profile.');
+  const resData = await mutateProfileAtomically<SaveCapturedFieldsResponseData>(targetProfileId, async (targetProfile) => {
     const [settings, encrypted] = await Promise.all([getSettings(), isVaultEncrypted()]);
     const allowDocumentIds = encrypted || Boolean(settings.allowDocumentIdsWithoutVault);
     const applied = applyCapturedItemsToProfile(targetProfile, items, { allowDocumentIds });
-    if (applied.savedCount > 0) await updateProfile(targetProfile.id, applied.updatedProfile);
-
-    const resData: SaveCapturedFieldsResponseData = {
-      profileId: targetProfile.id, profileName: targetProfile.name,
-      profileType: resolveProfileLayoutMode(applied.updatedProfile),
-      savedCount: applied.savedCount, skippedConflictCount: applied.skippedConflictCount,
-      blockedDocumentIdCount: applied.blockedDocumentIdCount
+    return {
+      updatedProfile: applied.savedCount > 0 ? applied.updatedProfile : null,
+      result: {
+        profileId: targetProfile.id, profileName: targetProfile.name,
+        profileType: resolveProfileLayoutMode(applied.updatedProfile),
+        savedCount: applied.savedCount, skippedConflictCount: applied.skippedConflictCount,
+        blockedDocumentIdCount: applied.blockedDocumentIdCount
+      }
     };
-    return { success: true, data: resData, ...resData } as MessageResponse<SaveCapturedFieldsResponseData>;
   });
+  return { success: true, data: resData, ...resData } as MessageResponse<SaveCapturedFieldsResponseData>;
 }

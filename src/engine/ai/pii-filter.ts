@@ -67,7 +67,11 @@ function stripTopLevelPii(
   withholdPii: boolean
 ): number {
   let withheld = 0;
-  const topKeys: readonly ProfilePiiKey[] = ['middleName', 'dateOfBirth', 'gender', 'email', 'phone', 'mobile', 'residedSince'];
+  const topKeys: readonly ProfilePiiKey[] = [
+    'title', 'firstName', 'middleName', 'lastName', 'contactName',
+    'businessName', 'tradingName', 'website', 'dateOfBirth', 'gender',
+    'email', 'phone', 'mobile', 'residedSince'
+  ];
   for (const k of topKeys) {
     if (hasNonEmptyValue(clone[k]) && withholdPii && isProfileFieldPii(profile, k)) {
       delete clone[k];

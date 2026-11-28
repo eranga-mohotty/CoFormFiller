@@ -22,9 +22,10 @@ const TOP_LEVEL_FIELDS = new Set<string>([
 ]);
 const ADDRESS_FIELDS = new Set<string>(['street', 'city', 'state', 'postalCode', 'country']);
 const PII_KEY_SET = new Set<string>([
-  'middleName', 'dateOfBirth', 'gender', 'email', 'phone', 'mobile',
-  'street', 'city', 'state', 'postalCode', 'country', 'residedSince',
-  'birthCity', 'birthState', 'birthCountry'
+  'title', 'firstName', 'middleName', 'lastName', 'contactName',
+  'businessName', 'tradingName', 'website', 'dateOfBirth', 'gender',
+  'email', 'phone', 'mobile', 'street', 'city', 'state', 'postalCode',
+  'country', 'residedSince', 'birthCity', 'birthState', 'birthCountry'
 ]);
 
 function getStructuredValue(data: CompanyProfile, targetField?: string): string {

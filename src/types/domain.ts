@@ -18,11 +18,10 @@ export type FieldCategory =
   | (string & {});
 
 export type ProfilePiiKey =
-  | 'middleName' | 'dateOfBirth' | 'gender'
-  | 'email' | 'phone' | 'mobile'
+  | 'title' | 'firstName' | 'middleName' | 'lastName' | 'contactName' | 'businessName' | 'tradingName' | 'website'
+  | 'dateOfBirth' | 'gender' | 'email' | 'phone' | 'mobile'
   | 'street' | 'city' | 'state' | 'postalCode' | 'country' | 'residedSince'
-  | 'birthCity' | 'birthState' | 'birthCountry'
-  | 'previousAddresses' | 'identityDocuments' | 'descriptions' | 'faqs';
+  | 'birthCity' | 'birthState' | 'birthCountry' | 'previousAddresses' | 'identityDocuments' | 'descriptions' | 'faqs';
 
 export interface BirthDetails {
   country?: string;

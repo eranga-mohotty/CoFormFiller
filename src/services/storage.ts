@@ -33,6 +33,7 @@ export {
   getActiveProfile,
   createProfile,
   updateProfile,
+  mutateProfileAtomically,
   deleteProfile,
   duplicateProfile,
   saveLearnedFieldToActiveProfile
